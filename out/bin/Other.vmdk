@@ -1,0 +1,20 @@
+# Disk DescriptorFile
+version=1
+encoding="windows-1251"
+CID=fffffffe
+parentCID=ffffffff
+createType="twoGbMaxExtentSparse"
+
+# Extent description
+RW 2097152 SPARSE "Other-s001.vmdk"
+
+# The Disk Data Base 
+#DDB
+
+ddb.adapterType = "ide"
+ddb.geometry.cylinders = "2080"
+ddb.geometry.heads = "16"
+ddb.geometry.sectors = "63"
+ddb.longContentID = "f77cd720b8a1cc2845ab14f6fffffffe"
+ddb.uuid = "60 00 C2 90 fc d1 61 a6-b9 c7 a4 94 6a cc bc 60"
+ddb.virtualHWVersion = "21"

@@ -1,0 +1,572 @@
+// ...Структуры...
+
+struct Array <T>
+{
+	T* Items;
+	int32 Count;
+	int32 ItemSize;
+}
+
+function Array.init(int32 size) <T>
+{
+	int32 size_t = typeof.T;
+	size_t *= size;
+	return malloc(size_t);
+}
+function new() <T>
+{
+	int32 size_t = typeof.T;
+	return malloc(size_t);
+}
+function copy(T left, T right) <T>
+{
+	int32 size = typeof.T;
+	int32 ptr
+	int32 ptrto
+    asm
+	mov eax, [left]
+	mov [ptr], eax
+	mov eax, [right]
+	mov [ptrto], eax
+    mov esi, [ptr]
+	mov edi, [ptrto]
+	mov ecx, [size]
+	shr ecx, 2
+    rep movsd
+	asm
+}
+function salloc () @T
+{
+	int32 size_t = typeof.T
+	int32 ptr
+	asm
+	mov [ptr], esp
+	sub esp, [size_t]
+	asm
+	return ptr
+}
+function sfree () @T
+{
+	int32 size_t = typeof.T
+	asm
+	add esp, [size_t]
+	asm
+}
+
+// Master Heap
+class HeapFiber 
+{
+    int32 heapPtr 
+    int32 endPtr
+    int32 size
+    int32 totalSize
+    
+    void init (int32 size)
+    {
+        qsr.PoolPrint()
+        this.size = size
+        this.heapPtr = malloc (size)
+        this.endPtr = this.heapPtr
+    }
+    int32 alloc (int32 size)
+    {
+        if this.size - this.totalSize < size return 0
+        int32 temp = this.endPtr
+        this.endPtr += size
+        this.totalSize += size
+        return temp
+    }
+    int32 falloc (int32 size)
+    {
+        int32 temp = this.endPtr
+        this.endPtr += size
+        this.totalSize += size
+        return temp
+    }
+    void free ()
+    {
+        mfree(this.heapPtr)
+    }
+}
+
+class Heap 
+{
+    PoolHeader* first
+    int32 poolPtr
+    int32 maxSize
+    int32 totalSize
+    int32 items
+    
+    void init (int32 size, function allocator)
+    {
+        this.items = 1
+        this.maxSize = size
+        this.poolPtr = allocator(size)
+        PoolHeader* _first = this.poolPtr
+        _first.size = size
+        this.first = _first
+    }
+    void destroy ()
+    {
+        mfree(this.poolPtr)
+    }
+    
+    int32 malloc (int32 size)
+    {
+	    size += (size % 4) + 8
+        
+        PoolHeader* block = this.first
+    
+        if (this.maxSize - this.totalSize < size) return 0 
+        enumerator int32 i, this.items
+        {
+            if block.size == size
+            {
+                @pop eax@ // Чтобы не забивать стек счётчиком цикла
+                
+                block.back.next = block.next
+                block.next.back = block.back
+       
+                asm
+                mov edx, [block]
+                lea ebx, [edx + PoolHeader.next]
+                mov dword [ebx], 0 
+                lea ebx, [edx + PoolHeader.back]
+                mov dword [ebx], 0
+                asm
+            
+                this.items++
+                this.totalSize += size
+                return block + 4 // смещение от size
+            }
+            if block.size > size
+            {
+                @pop eax@
+                PoolHeader* offset = block + block.size - size
+                
+                offset.size = size
+                block.size -= size
+            
+                this.items++
+                this.totalSize += size
+                return offset + 4
+            }
+
+            if block.next == 0 break
+            block = block.next
+        }
+    
+        printq @string ("Error Pool Fragmentation!")
+        return 0
+    }
+    void mfree (int32 ptr)
+    {
+	    PoolHeader* block = ptr - 4
+        int32 size = block.size
+    
+        PoolHeader* next = this.first
+        PoolHeader* back
+        
+        enumerator int32 i, this.items
+        {
+            if next > block
+            {
+                block.next = next
+                block.back = next.back
+                if next.back != 0
+                    next.back.next = block
+                    next.back = block
+                break
+            }
+        
+            if next.next == 0 break
+            next = next.next
+        }
+    
+        if block.next == 0
+            next = lastPoolHeader,
+            next.next = block,
+            lastPoolHeader = block
+            
+        back = block.back
+        next = block.next
+    
+        if block != 0 && block - back.size == block
+        {      
+            back.size += block.size
+            back.next = block.next
+            
+            asm
+            mov edx, [block]
+            lea ebx, [edx + PoolHeader.size]
+            mov dword [ebx], 0
+            add ebx, 4
+            mov dword [ebx], 0 
+            add ebx, 4
+            mov dword [ebx], 0
+            asm
+        
+            block = back
+        }
+    
+        if next != 0 && next - block.size == block
+        {
+            block.size += next.size
+            block.next = next.next
+            
+            asm
+            mov edx, [next]
+            lea ebx, [edx + PoolHeader.size]
+            mov dword [ebx], 0
+            add ebx, 4
+            mov dword [ebx], 0 
+            add ebx, 4
+            mov dword [ebx], 0
+            asm
+        }
+    
+        this.items--
+        this.totalSize -= size
+    }
+}
+
+//struct Nums <T>
+//{
+	//T* Items;
+	//int32 Count;
+	//int32 ItemSize;
+//}
+
+
+// ...Функции...
+
+//void printq(int32 data) <T>
+//{
+//	int32 format = 1;
+//	T form; 
+//	asm
+//	mov [form], 250
+//	add [form], 10
+//	jc .trueP
+//	jmp .falseP
+//	.trueP:
+//	mov [format], 0
+//	.falseP:
+//	asm
+//	
+//	if format == 0
+//	{
+//		asm
+//		mov eax, [data];
+//		asm
+//		qsr.printf(eax);
+//	}
+//	if format == 1
+//	{
+//		asm
+//		cmp [data], 0
+//		jne .falseD
+//		asm
+//		qsr.printf("0");
+//		asm
+//        .falseD:
+//		asm
+//		qsr.printva(data);
+//	}
+//}
+
+void print (string* value) printq @string (value)
+void print (int32   value) printq @int32  (value)
+void print (float   value) printq @float  (value)
+void print (byte    value) printq @byte   (value)
+
+    
+int32 printq(T data) @T
+{
+    typeif T int32
+    {
+        qsr.printva (data)
+        if (data == 0) qsr.p_printf("0")
+        return data
+    }
+    typeif T string
+    {
+        string* temp = data
+        qsr.p_printf (temp)
+        return data
+    }
+    typeif T byte
+    {
+        int32 _data = @int32 data
+        qsr.printva (_data)
+        if (_data == 0) qsr.p_printf("0")
+        return _data
+    }
+    typeif T float
+    {
+        int32 intBody
+        int32 floatBody
+        float constFloat = 100000f
+        asm
+        mov eax, [data]
+        movd xmm0, eax
+        cvttss2si eax, xmm0
+        mov [intBody], eax
+        cvtsi2ss xmm1, eax
+        subss xmm0, xmm1
+        movss xmm1, [constFloat]
+        mulss xmm0, xmm1
+        cvttss2si eax, xmm0
+        mov [floatBody], eax
+        asm
+        qsr.printva(intBody)
+        if (intBody == 0) qsr.p_printf("0")
+        qsr.p_printf(",")
+        qsr.printva(floatBody)
+        if (floatBody == 0) qsr.p_printf("0")
+    }
+    /*typeif T float
+    {
+        int32 intBody
+        int32 floatBody
+        float fconst = @float 100000.0
+        asm
+        movss   xmm0, [data]
+        roundss xmm1, xmm0, 000b
+        subss   xmm0, xmm1
+        cvttss2si eax, xmm1
+        mulss   xmm0, [fconst]
+        cvttss2si ebx, xmm0 
+        mov [intBody], eax
+        mov [floatBody], ebx
+        asm
+        qsr.printva(intBody)
+        qsr.p_printf(",")
+        qsr.p_printf("??")
+        //qsr.printva(floatBody)
+    }*/
+}
+void printm(string* data)
+{
+    qsr.p_printf (data)
+    mfree(data)
+}
+
+void qsr.PoolPrint()
+{
+	printq<string>("PoolPtr = "); printq<int32>(qsr.Pool.PoolPtr); Console.endl();
+	printq<string>("PoolTotalSize = "); printq<int32>(qsr.Pool.PoolTotalSize);
+	Console.endl();
+    printq<string>("PoolMaxSize = "); printq<int32>(qsr.Pool.PoolMaxSize); Console.endl();
+	printq<string>("PoolItemCount = "); printq<int32>(qsr.Pool.PoolItemCount);
+	Console.endl();
+}
+
+struct ListNode @T
+{
+    ListNode* @T next
+    T value
+}
+
+class List @T
+{
+    int32 Count
+    int32 Memory
+    int32 ItemSize
+
+    ListNode* @T Last
+    ListNode* @T First
+    
+    void init ()
+    {
+    //    this          = malloc (typeof.List @T)
+        this.Count    = 0
+        this.Memory   = 0
+        this.ItemSize = 0
+    }
+    void add (T* value)
+    {
+        int32 count = this.Count
+        int32 size = typeof.ListNode @T//typeof.T + 4
+        
+        if (count == 0)
+        {
+            this.Last = malloc(size)
+            //this.Last.value = value
+            //copy @T (value, this.Last.value)
+            mcopy (value, &this.Last.value, typeof.T)
+            this.First = this.Last
+        } else {
+            ListNode* @T newNode = malloc(size)
+            //newNode.value = value
+            mcopy (value, &newNode.value, typeof.T)
+            this.Last.next = newNode
+            this.Last = newNode
+        }
+        this.Count += 1
+    }
+    void remove (int32 index)
+    {
+        ListNode* @T node
+        ListNode* @T right
+        
+        if (index == 0 && this.Count == 1)
+        {
+            this.deleteItem(this.First)
+            this.First = 0
+            this.Count -= 1
+            return void
+        }
+        if (index == 0)
+        {
+            node = this.First.next
+            this.deleteItem(this.First)
+            this.First = node
+            this.Count -= 1
+            return void
+        }
+        if (index + 1 == this.Count)
+        {
+            node = this.getNode(index - 1)
+            node.next = 0
+            this.deleteItem(this.Last)
+            this.Last = node
+            this.Count -= 1
+            return void
+        }
+
+        node = this.getNode(index - 1)
+        right = this.getNode(index + 1)
+        this.deleteItem(this.getNode(index))
+        node.next = right
+        this.Count -= 1
+    }
+    void deleteItem (ListNode* @T node)
+    {
+        mfree(node.value)
+        mfree(node)
+    }
+    T get (int32 index)
+    {
+        ListNode* @T node = this.First
+        T* value
+        
+        enumerator int32 i, index
+        {
+            node = node.next
+        }
+        value = &node.value
+        
+        return value
+    }
+    ListNode* @T getNode (int32 index)
+    {
+        ListNode* @T node = this.First
+        
+        enumerator int32 i, index
+        {
+            node = node.next
+        }
+        return node
+    }
+}
+
+struct MapNode @T, @Q
+{
+    MapNode* @T, @Q next
+    T key
+    Q value
+}
+
+class Map @T, @Q
+{
+    int32 Count
+    int32 Memory
+    int32 ItemSiz
+
+    ListNode* @T, @Q Last
+    ListNode* @T, @Q First
+    
+    void init ()
+    {
+        printq @string ("\n[List] On Init!\n")
+    }
+    void add (T key, Q value)
+    {
+        int32 count = this.Count
+        if (count == 0)
+        {
+            this.Last = malloc(8)
+            this.Last.value = value
+            this.First = this.Last
+        } else {
+            ListNode* @T newNode = malloc(8)
+            newNode.value = value
+            this.Last.next = newNode
+            this.Last = newNode
+        }
+        this.Count += 1
+    }
+    void removeat (int32 index)
+    {
+        ListNode* @T, @Q node
+        ListNode* @T, @Q right
+        ListNode* @T, @Q root
+        
+        if (index == 0 && this.Count == 1)
+        {
+            this.First = 0
+            this.Count -= 1
+        }
+        if (index == 0)
+        {
+            node = this.getNode(1)
+            this.deleteItem(root)
+            this.First = node
+            this.Count -= 1
+            return void
+        }
+        if (index + 1 == this.Count)
+        {
+            node = this.getNode(index - 1)
+            node.next = 0
+            this.deleteItem(root)
+            this.Last = node
+            this.Count -= 1
+            return void
+        }
+
+        node = this.getNode(index - 1)
+        right = this.getNode(index + 1)
+        this.deleteItem(root)
+        node.next = right
+        this.Count -= 1
+    }
+    void deleteItem (ListNode* @T node)
+    {
+        
+    }
+    //T get (int32 index)
+    //{
+    //    ListNode* @T node = this.First
+    //    T value = node.value
+    //    
+    //    enumerator int32 i, index
+    //    {
+    //        node = node.next
+    //    }
+    //    value = node.value
+    //    
+    //    return value
+    //}
+    ListNode* @T getNode (int32 index)
+    {
+        ListNode* @T node = this.First
+        
+        enumerator int32 i, index
+        {
+            node = node.next
+        }
+        return node
+    }
+}

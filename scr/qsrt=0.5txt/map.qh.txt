@@ -1,0 +1,77 @@
+struct StrMapBox @T
+{
+    StrMapBox* @T next
+    string* key
+    T value
+}
+// 70%
+class StrMap @T 
+{
+    StrMapBox* @T first
+    StrMapBox* @T last
+    int32 count
+    
+    void init ()
+    {}
+    
+    void add (string* key, T value)
+    {
+        //int32 size = 4 * 3
+        if (this.count == 0)
+        {
+           this.last = malloc(typeof.StrMapBox @T)
+           this.last.key = key
+           //this.last.value = value
+           mcopy (value, &this.last.value, typeof.T)
+           this.first = this.last
+        } if this.count > 0 {
+            StrMapBox* @T newNode = malloc(typeof.StrMapBox @T)
+            newNode.key = key
+            //newNode.value = value
+            mcopy (value, &newNode.value, typeof.T)
+            this.last.next = newNode
+            this.last = newNode
+        }
+        this.count += 1
+    }
+    
+    bool contains (string* key)
+    {
+        StrMapBox* @T node = this.first
+        
+        while true
+        {
+            if strif(node.key, key) == 1 return true
+            node = node.next
+            if (node == 0) break
+        }
+        
+        return false
+    }
+    
+    T* get (string* key)
+    {
+        StrMapBox* @T node = this.first
+
+        while true
+        {
+            if strif(node.key, key) == 1 return node.value
+            node = node.next
+            if (node == 0) break
+        }
+        
+        printq @string ("\nError StrMap key is null" + key)
+    }
+    StrMapBox* @T at (int32 index)
+    {
+        StrMapBox* @T node = this.first
+        
+        enumerator int32 i, index
+        {
+            node = node.next
+            if (node == 0) break
+        }
+        
+        return node
+    }
+}

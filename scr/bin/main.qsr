@@ -1,0 +1,7408 @@
+format binary as "bin"
+
+org 0x10000
+use32
+mov ecx, 80
+start: 
+call main
+jmp $
+ret 
+include 'struct.inc'
+
+macro Console.getch
+{ 
+} 
+macro Console.endl
+{ 
+push ebx
+push 0
+push [qsr.Console.ConsoleBuffer]
+push 2
+push endl
+push [qsr.Console.ConsoleHandle]
+call WriteConsoleW
+pop ebx
+} 
+macro Console.cin
+{ 
+} 
+macro qsr.GetConsoleHandle
+{ 
+mov ebx, -11
+push ebx
+call GetStdHandle
+add esp, 4
+mov dword [qsr.Console.ConsoleHandle], eax
+xor eax, eax
+} 
+macro qsr.GetHeapHandle
+{ 
+call GetProcessHeap
+add esp, 0
+mov dword [qsr.qsrHeap.Handle], eax
+xor eax, eax
+} 
+macro qsr.AllocPool
+{ 
+push dword [qsr.AllocPool0]
+push dword HEAP_ZERO_MEMORY
+push dword [qsr.qsrHeap.Handle]
+call HeapAlloc
+mov dword [qsr.Pool.PoolPtr], eax
+mov ecx, [qsr.AllocPool0]
+mov dword [qsr.Pool.PoolMaxSize], ecx
+mov dword [qsr.Pool.PoolEnd], eax
+mov dword [eax], ecx
+mov dword [firstPoolHeader], eax
+mov dword [lastPoolHeader], eax
+inc [qsr.Pool.PoolItemCount]
+inc [qsr.Pool.PoolFreeBlocks]
+} 
+macro getConsoleHandle
+{ 
+mov ebx, [getConsoleHandle0]
+mov edi, [qsr.Console.ConsoleHandle]
+mov dword [ebx], edi
+} 
+macro defifTest1
+{ 
+} 
+struct MouseState
+X dd 0
+Y dd 0
+ends 
+struct PCIDivaceSignature
+ClassCode dd 0
+Subclass dd 0
+ProgIF dd 0
+RevisionID dd 0
+ends 
+struct EToken
+type dd 0
+value dd 0
+ends 
+struct IDTEntry
+offset_low dw 0
+selector dw 0
+zero db 0
+type_attr db 0
+offset_high dw 0
+ends 
+struct IDTPointer
+limit dw 0
+base dd 0
+ends 
+struct FileStream
+handle dd 0
+size dd 0
+ends 
+struct _FILETIME
+dwLowDateTime dd 0
+dwHighDateTime dd 0
+ends 
+struct Random
+n dd 0
+ends 
+struct SystemTime
+Year dw 0
+align 2
+Month dw 0
+DayOfWeek dw 0
+align 2
+Day dw 0
+Hour dw 0
+align 2
+Minute dw 0
+Second dw 0
+align 2
+Milliseconds dw 0
+ends 
+struct StopWatcher
+Milliseconds dd 0
+Total dd 0
+ends 
+struct Timer
+Total dd 0
+Bool dd 0
+ends 
+struct QuadPart
+LowPart dd 0
+HighPart dd 0
+ends 
+struct HeapFiber
+heapPtr dd 0
+endPtr dd 0
+size dd 0
+totalSize dd 0
+ends 
+struct Heap
+first dd 0
+poolPtr dd 0
+maxSize dd 0
+totalSize dd 0
+items dd 0
+ends 
+struct PoolHeader
+size dd 0
+next dd 0
+back dd 0
+ends 
+struct heap
+Handle dd 0
+Error dd 0
+ends 
+struct poolFrame
+PoolPtr dd 0
+PoolMaxSize dd 0
+PoolTotalSize dd 0
+PoolEnd dd 0
+PoolItemCount dd 0
+PoolFreeBlocks dd 0
+ends 
+struct console
+ConsoleHandle dd 0
+ConsoleBuffer dd 0
+ConsoleCharBuffer dd 0
+ConsoleChar dw 0
+align 2
+ConsoleBytesRead dd 0
+align 2
+ends 
+struct COORD
+X dw 0
+align 2
+Y dw 0
+ends 
+struct _UNICODE_STRING
+Length dw 0
+align 2
+MaximumLength dw 0
+Buffer dd 0
+ends 
+struct _char_string
+char db 0
+align 1
+zero db 0
+align 2
+ends 
+struct List_EToken
+Count dd 0
+Memory dd 0
+ItemSize dd 0
+Last dd 0
+First dd 0
+ends 
+struct _WIN32_FIND_DATAA
+dwFileAttributes dd 0
+ftCreationTime _FILETIME 0
+ftLastAccessTime _FILETIME 0
+ftLastWriteTime _FILETIME 0
+nFileSizeHigh dd 0
+nFileSizeLow dd 0
+dwReserved0 dd 0
+dwReserved1 dd 0
+cFileName db 0
+align 1
+cAlternateFileName db 0
+align 2
+dwFileType dd 0
+align 2
+dwCreatorType dd 0
+align 2
+wFinderFlags dw 0
+ends 
+struct NanoWatcher
+_start QuadPart 0
+_end QuadPart 0
+_mul QuadPart 0
+frequency QuadPart 0
+ends 
+struct Qsr
+Console console 0
+align 2
+Pool poolFrame 0
+align 2
+qsrHeap heap 0
+align 2
+ends 
+struct ListNode_EToken
+next dd 0
+value EToken 0
+ends 
+IsKeyPress: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+push edi
+call pci_keyboardGetKey1
+add esp, 4
+cmp eax, 0
+je .IsKeyPress.false1
+mov ebx, 1
+mov eax, ebx
+jmp .IsKeyPress.return
+.IsKeyPress.false1: 
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 0
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyPress.return
+.IsKeyPress.return: 
+.IsKeyPress.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+IsKeyDown: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov ecx, [ebp+8]
+movzx eax, byte [keyboard____keyStatesTable + ecx]
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov edi, [ebp+8]
+push edi
+call pci_keyboardGetKey1
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+cmp edi, 0
+jne .IsKeyDown.false2
+mov edi, [ebp-8]
+cmp edi, 1
+jne .IsKeyDown.false2
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 1
+mov ebx, 1
+mov eax, ebx
+jmp .IsKeyDown.return
+jmp .IsKeyDown.elses1
+.IsKeyDown.false2: 
+mov edi, [ebp-4]
+cmp edi, 1
+jne .IsKeyDown.false3
+mov edi, [ebp-8]
+cmp edi, 2
+jne .IsKeyDown.false3
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 0
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyDown.return
+.IsKeyDown.false3: 
+.IsKeyDown.elses1: 
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyDown.return
+.IsKeyDown.return: 
+.IsKeyDown.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+IsKeyUp: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov ecx, [ebp+8]
+movzx eax, byte [keyboard____keyStatesTable + ecx]
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov edi, [ebp+8]
+push edi
+call pci_keyboardGetKey1
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+cmp edi, 0
+jne .IsKeyUp.false4
+mov edi, [ebp-8]
+cmp edi, 1
+jne .IsKeyUp.false4
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 1
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyUp.return
+jmp .IsKeyUp.elses2
+.IsKeyUp.false4: 
+mov edi, [ebp-4]
+cmp edi, 1
+jne .IsKeyUp.false5
+mov edi, [ebp-8]
+cmp edi, 2
+jne .IsKeyUp.false5
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 0
+mov ebx, 1
+mov eax, ebx
+jmp .IsKeyUp.return
+.IsKeyUp.false5: 
+.IsKeyUp.elses2: 
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyUp.return
+.IsKeyUp.return: 
+.IsKeyUp.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+GetMouseInBox: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov esi, [ebp+8]
+mov edi, [esi + MouseState.X]
+mov dword [ebp-4], edi
+mov dword[ebp-8],0
+mov esi, [ebp+8]
+mov edi, [esi + MouseState.Y]
+mov dword [ebp-8], edi
+mov edi, [ebp-4]
+mov edx, [ebp+12]
+imul edi, edx
+mov ebx, [ebp+20]
+mov ecx, ebx
+mov ebx, edi
+cdq
+idiv ecx
+mov ecx, ebx
+mov edi, ecx
+mov dword [ebp-4], edi
+mov edi, [ebp-8]
+mov edx, [ebp+16]
+imul edi, edx
+mov ebx, [ebp+24]
+mov ecx, ebx
+mov ebx, edi
+cdq
+idiv ecx
+mov ecx, ebx
+mov edi, ecx
+mov dword [ebp-8], edi
+mov edi, [ebp-4]
+mov esi, [ebp+8]
+mov dword [esi + MouseState.X], edi
+mov edi, [ebp-8]
+mov esi, [ebp+8]
+mov dword [esi + MouseState.Y], edi
+.GetMouseInBox.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardInit: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov al, 0x20
+out 0x64, al
+.wait_read: 
+in al, 0x64
+test al, 1
+jz .wait_read
+in al, 0x60
+mov bl, al
+or bl, 0x01
+and bl, 0xEF
+mov al, 0x60
+out 0x64, al
+.wait_write: 
+in al, 0x64
+test al, 2
+jnz .wait_write
+mov al, bl
+out 0x60, al
+call pci_keyboardIntInit
+add esp, 0
+lea ebx, [str_const_0]
+push str_const_0
+call vga_putsl
+add esp, 4
+.pci_keyboardInit.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardGetVkKey: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [PCIKeyboardExtraCode]
+cmp edi, 2
+jne .pci_keyboardGetVkKey.false6
+mov ecx, [ebp+8]
+mov al, [vk$2table + ecx]
+movzx eax, al
+mov dword [ebp+8], eax
+mov edi, [ebp+8]
+mov eax, edi
+jmp .pci_keyboardGetVkKey.return
+.pci_keyboardGetVkKey.false6: 
+mov edi, [PCIKeyboardExtraCode]
+cmp edi, 1
+jne .pci_keyboardGetVkKey.false7
+mov dword [PCIKeyboardExtraCode], 2
+mov ebx, 0
+mov eax, ebx
+jmp .pci_keyboardGetVkKey.return
+.pci_keyboardGetVkKey.false7: 
+mov ecx, [ebp+8]
+mov al, [vk$table + ecx]
+movzx eax, al
+mov dword [ebp+8], eax
+mov edi, [ebp+8]
+mov eax, edi
+jmp .pci_keyboardGetVkKey.return
+.pci_keyboardGetVkKey.return: 
+.pci_keyboardGetVkKey.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardGetKey: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov ebx, [PCIKeyboardCode]
+and ebx, 128
+cmp ebx, 0
+je .pci_keyboardGetKey.false8
+mov dword [PCIKeyboardCode], 0
+mov ebx, 0
+mov eax, ebx
+jmp .pci_keyboardGetKey.return
+.pci_keyboardGetKey.false8: 
+mov dword[ebp-4],0
+mov ebx, [PCIKeyboardCode]
+and ebx, 127
+push ebx
+call pci_keyboardGetVkKey
+add esp, 4
+mov dword [ebp-4], eax
+mov edi, [ebp-4]
+mov eax, edi
+jmp .pci_keyboardGetKey.return
+.pci_keyboardGetKey.return: 
+.pci_keyboardGetKey.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardGetKey1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [PCIKeyboardCode]
+and ebx, 127
+push ebx
+call pci_keyboardGetVkKey
+add esp, 4
+mov edi, [ebp+8]
+cmp eax, edi
+jne .pci_keyboardGetKey1.false9
+mov ebx, [PCIKeyboardCode]
+and ebx, 128
+cmp ebx, 0
+je .pci_keyboardGetKey1.false10
+mov dword [PCIKeyboardCode], 0
+mov ebx, 2
+mov eax, ebx
+jmp .pci_keyboardGetKey1.return
+.pci_keyboardGetKey1.false10: 
+mov dword [PCIKeyboardCode], 0
+mov ebx, 1
+mov eax, ebx
+jmp .pci_keyboardGetKey1.return
+.pci_keyboardGetKey1.false9: 
+mov ebx, 0
+mov eax, ebx
+jmp .pci_keyboardGetKey1.return
+.pci_keyboardGetKey1.return: 
+.pci_keyboardGetKey1.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardIntInit: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push 142
+push 8
+lea ebx, [pci_keyboardUpdate]
+push ebx
+push 33
+call idt_setGate
+add esp, 16
+.pci_keyboardIntInit.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardUpdate: 
+pusha 
+in al, 0x64
+movzx eax, al
+mov edi, [PCIKeyboardExtraCode]
+cmp edi, 2
+jne .pci_keyboardUpdate.false11
+mov dword [PCIKeyboardExtraCode], 0
+.pci_keyboardUpdate.false11: 
+mov edi, [PCIKeyboardExtraCode]
+cmp edi, 0
+jle .pci_keyboardUpdate.false12
+mov dx, 0x60
+in al, dx
+movzx ebx, al
+mov dword [PCIKeyboardCode], ebx
+mov dword [PCIKeyboardExtraCode], 2
+jmp .pci_keyboardUpdate.elses3
+.pci_keyboardUpdate.false12: 
+mov dx, 0x60
+in al, dx
+movzx ebx, al
+mov dword [PCIKeyboardCode], ebx
+cmp al, 0xE0
+jne .false
+mov byte [PCIKeyboardCode], 0
+mov dword [PCIKeyboardExtraCode], 1
+.false: 
+.pci_keyboardUpdate.elses3: 
+.pci_keyboardUpdate.retn: 
+mov dx, 0x20
+mov al, 0x20
+out dx, al
+popa 
+iretd 
+vgavideoInit: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dword [videobuffer], 753664
+.vgavideoInit.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+8]
+push ebx
+call vga_puts
+add esp, 4
+call vga_newLine
+add esp, 0
+.vga_putsl.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+push edi
+call vga_puts2
+add esp, 4
+call vga_newLine
+add esp, 0
+.vga_putsl1.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl2: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+12]
+or ebx, 8
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call vga_puts1
+add esp, 8
+call vga_newLine
+add esp, 0
+.vga_putsl2.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl3: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+12]
+or ebx, 8
+push ebx
+mov edi, [ebp+8]
+push edi
+call vga_puts1
+add esp, 8
+call vga_newLine
+add esp, 0
+.vga_putsl3.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_putsc: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov ebx, [ebp+12]
+or ebx, 8
+push ebx
+call vga_printString
+add esp, 4
+.vga_putsc.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_puts: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+push 7
+call vga_printString
+add esp, 4
+.vga_puts.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vgaclear: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov dword [ebp-4], 2000
+mov dword[ebp-8],0
+mov dword [ebp-8], 753664
+mov ecx, [ebp-8]
+mov edi, [ebp-4]
+sub esp, 8
+mov dword [esp], edi
+mov dword [esp+4], 0
+mov ebx, esp
+..vgaclear.iter1: 
+push ebx
+mov word [ecx], 0x0800
+add ecx, 2
+.continue.vgaclear.iter1: 
+pop ebx
+mov edx, dword [ebx]
+inc dword [ebx+4]
+cmp dword [ebx+4], edx
+jne ..vgaclear.iter1
+add esp, 8
+mov dword [videobuffer], 753664
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], 0
+.vgaclear.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+vga_newLine: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_newLine.false13
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+add esp, 0
+.vga_newLine.false13: 
+.vga_newLine.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+outb: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dx, word [ebp+8]
+mov al, byte [ebp+12]
+out dx, al
+.outb.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+inb: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov dx, word [ebp+8]
+in al, dx
+mov byte [ebp-4], al
+mov dl, [ebp-4]
+movsx eax, dl
+jmp .inb.return
+.inb.return: 
+.inb.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+vga_cursorEnable: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push 10
+push 980
+call outb
+add esp, 8
+push 981
+call inb
+add esp, 4
+mov ebx, 192
+and al, bl
+mov ebx, 13
+or al, bl
+movzx ebx, al
+push ebx
+push 981
+call outb
+add esp, 8
+push 11
+push 980
+call outb
+add esp, 8
+push 981
+call inb
+add esp, 4
+mov ebx, 224
+and al, bl
+mov ebx, 14
+or al, bl
+movzx ebx, al
+push ebx
+push 981
+call outb
+add esp, 8
+.vga_cursorEnable.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_cursorSet: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [videobuffer_y]
+imul ebx, 80
+mov ecx, [videobuffer_x]
+add ebx, ecx
+mov dword [ebp-4], ebx
+mov dword[ebp-8],0
+mov ebx, [ebp-4]
+shr ebx, 8
+mov ecx, 255
+and ebx, ecx
+mov byte [ebp-8], bl
+mov dword[ebp-12],0
+mov ebx, [ebp-4]
+and ebx, 255
+mov byte [ebp-12], bl
+mov dx, 0x3D4
+mov al, 0x0E
+out dx, al
+mov dx, 0x3D5
+mov al, byte [ebp-8]
+out dx, al
+mov dx, 0x3D4
+mov al, 0x0F
+out dx, al
+mov dx, 0x3D5
+mov al, byte [ebp-12]
+out dx, al
+.vga_cursorSet.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+vga_puts1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 128
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov eax, [ebp+8]
+cmp eax, 0
+jge .print_int.pass
+mov eax, [ebp+8]
+neg eax
+mov dword [ebp+8], eax
+mov dword [ebp-12], 1
+.print_int.pass: 
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+xor ebx, ebx
+..vga_puts1.iter2: 
+push ebx
+mov edi, [ebp-8]
+cmp edi, 10
+jl .vga_puts1.false14
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+.vga_puts1.false14: 
+.continue.vga_puts1.iter2: 
+pop ebx
+inc ebx
+cmp ebx, 20
+jne ..vga_puts1.iter2
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+mov dword[ebp-16],0
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+mov dword[ebp-20],0
+mov dword[ebp-24],0
+sub esp, 32
+mov dword [ebp-20], esp
+mov ebx, [ebp-20]
+mov dword [ebp-24], ebx
+mov dword[ebp-28],0
+mov ebx, [ebp-20]
+mov edi, [ebp-4]
+add ebx, edi
+mov ecx, [ebp-12]
+add ebx, ecx
+push 1
+push ebx
+call MINUSbyte
+add esp, 8
+mov dword [ebp-28], eax
+mov edi, [ebp-12]
+cmp edi, 1
+jne .vga_puts1.false15
+mov eax, [ebp-20]
+mov ecx, 45
+mov byte [eax], cl
+.vga_puts1.false15: 
+mov dword[ebp-32],0
+mov ecx, [ebp-4]
+mov ebx, [ebp-4]
+mov dword [ebp-32], 0
+cmp ebx, 0
+je .nop.vga_puts1.iter3
+xor ebx, ebx
+..vga_puts1.iter3: 
+push ebx
+mov ebx, [ebp-8]
+mov ecx, 10
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 48
+add ebx, ecx
+mov dword [ebp-16], ebx
+mov eax, [ebp-28]
+mov ecx, [ebp-16]
+mov byte [eax], cl
+dec dword [ebp-28]
+mov ebx, [ebp-28]
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+.continue.vga_puts1.iter3: 
+pop ebx
+inc ebx
+mov dword [ebp-32], ebx
+cmp ebx, [ebp-4]
+jne ..vga_puts1.iter3
+.nop.vga_puts1.iter3: 
+mov esi, [ebp-20]
+mov edi, [ebp+12]
+push edi
+call vga_printString
+add esp, 4
+add esp, 32
+.vga_puts1.retn: 
+add esp, 128
+mov esp, ebp
+pop ebp
+ret 
+vga_puts2: 
+ push ebp
+ mov ebp, esp
+ sub esp, 128
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov eax, [ebp+8]
+cmp eax, 0
+jge .print_int.pass
+mov eax, [ebp+8]
+neg eax
+mov dword [ebp+8], eax
+mov dword [ebp-12], 1
+.print_int.pass: 
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+xor ebx, ebx
+..vga_puts2.iter4: 
+push ebx
+mov edi, [ebp-8]
+cmp edi, 10
+jl .vga_puts2.false16
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+.vga_puts2.false16: 
+.continue.vga_puts2.iter4: 
+pop ebx
+inc ebx
+cmp ebx, 20
+jne ..vga_puts2.iter4
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+mov dword[ebp-16],0
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+mov dword[ebp-20],0
+mov dword[ebp-24],0
+sub esp, 32
+mov dword [ebp-20], esp
+mov ebx, [ebp-20]
+mov dword [ebp-24], ebx
+mov dword[ebp-28],0
+mov ebx, [ebp-20]
+mov edi, [ebp-4]
+add ebx, edi
+mov ecx, [ebp-12]
+add ebx, ecx
+push 1
+push ebx
+call MINUSbyte
+add esp, 8
+mov dword [ebp-28], eax
+mov edi, [ebp-12]
+cmp edi, 1
+jne .vga_puts2.false17
+mov eax, [ebp-20]
+mov ecx, 45
+mov byte [eax], cl
+.vga_puts2.false17: 
+mov dword[ebp-32],0
+mov ecx, [ebp-4]
+mov ebx, [ebp-4]
+mov dword [ebp-32], 0
+cmp ebx, 0
+je .nop.vga_puts2.iter5
+xor ebx, ebx
+..vga_puts2.iter5: 
+push ebx
+mov ebx, [ebp-8]
+mov ecx, 10
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 48
+add ebx, ecx
+mov dword [ebp-16], ebx
+mov eax, [ebp-28]
+mov ecx, [ebp-16]
+mov byte [eax], cl
+dec dword [ebp-28]
+mov ebx, [ebp-28]
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+.continue.vga_puts2.iter5: 
+pop ebx
+inc ebx
+mov dword [ebp-32], ebx
+cmp ebx, [ebp-4]
+jne ..vga_puts2.iter5
+.nop.vga_puts2.iter5: 
+mov esi, [ebp-20]
+push 7
+call vga_printString
+add esp, 4
+add esp, 32
+.vga_puts2.retn: 
+add esp, 128
+mov esp, ebp
+pop ebp
+ret 
+vga_put: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov dword [ebp-4], 7
+mov al, byte [ebp+8]
+mov edi, [videobuffer]
+mov bl, byte [ebp-4]
+mov ah, bl
+mov word [edi], ax
+inc dword [videobuffer_x]
+mov ebx, [videobuffer_x]
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .vga_put.false18
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+.vga_put.false18: 
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_put.false19
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+add esp, 0
+.vga_put.false19: 
+call vga_cursorSet
+add esp, 0
+.vga_put.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+vga_put1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ecx, [ebp+8]
+mov al, byte [ecx]
+mov edi, [videobuffer]
+mov bl, byte [ebp+12]
+mov ah, bl
+mov word [videobuffer], ax
+inc dword [videobuffer_x]
+mov ebx, [videobuffer_x]
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .vga_put1.false20
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+.vga_put1.false20: 
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_put1.false21
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+add esp, 0
+.vga_put1.false21: 
+call vga_cursorSet
+add esp, 0
+.vga_put1.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+vga_printString: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+push eax
+push edi
+mov edi, [videobuffer]
+xor ecx, ecx
+.print_string.next: 
+mov al, [esi]
+inc esi
+test al, al
+jz .print_string.done
+mov bl, byte [ebp+8]
+mov ah, bl
+mov byte [ebp-4], al
+push eax
+push ecx
+push edi
+mov edi, [ebp-4]
+cmp edi, 13
+jne .vga_printString.false22
+jmp .vga_printString.elses4
+.vga_printString.false22: 
+mov edi, [ebp-4]
+cmp edi, 10
+jne .vga_printString.false23
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer]
+jmp .vga_printString.elses5
+.vga_printString.false23: 
+pop edi
+pop ecx
+pop eax
+mov word [edi], ax
+add edi, 2
+inc ecx
+inc dword [videobuffer_x]
+push eax
+push ecx
+push edi
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .vga_printString.false24
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer]
+.vga_printString.false24: 
+pop edi
+pop ecx
+pop eax
+jmp .print_string.next
+.vga_printString.elses5: 
+.vga_printString.elses4: 
+pop edi
+pop ecx
+pop eax
+jmp .print_string.next
+.print_string.done: 
+mov dword [ebp-8], ecx
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_printString.false25
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+add esp, 0
+.vga_printString.false25: 
+call vga_cursorSet
+add esp, 0
+pop edi
+pop eax
+.vga_printString.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+ELexCharOnly: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+xor eax, eax
+mov ecx, [ebp+8]
+mov al, byte [ecx]
+mov ebx, eax
+cmp ebx, 46
+jne .ELexCharOnly.false26
+mov ecx, 4
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false26: 
+cmp ebx, 44
+jne .ELexCharOnly.false27
+mov ecx, 5
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false27: 
+cmp ebx, 40
+jne .ELexCharOnly.false28
+mov ecx, 6
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false28: 
+cmp ebx, 41
+jne .ELexCharOnly.false29
+mov ecx, 7
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false29: 
+cmp ebx, 32
+jne .ELexCharOnly.false30
+mov ecx, 9
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false30: 
+cmp ebx, 59
+jne .ELexCharOnly.false31
+mov ecx, 11
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false31: 
+cmp ebx, 34
+jne .ELexCharOnly.false32
+mov ecx, 1
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false32: 
+cmp ebx, 48
+jl .ELexCharOnly.false33
+cmp ebx, 57
+jg .ELexCharOnly.false33
+mov ecx, 3
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false33: 
+cmp ebx, 9
+jne .ELexCharOnly.false34
+mov ecx, 9
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false34: 
+cmp ebx, 10
+jne .ELexCharOnly.false35
+mov ecx, 9
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false35: 
+cmp ebx, 20
+jne .ELexCharOnly.false36
+mov ecx, 9
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false36: 
+cmp ebx, 13
+jne .ELexCharOnly.false37
+mov ecx, 9
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false37: 
+cmp ebx, 61
+jne .ELexCharOnly.false38
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false38: 
+cmp ebx, 60
+jne .ELexCharOnly.false39
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false39: 
+cmp ebx, 62
+jne .ELexCharOnly.false40
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false40: 
+cmp ebx, 33
+jne .ELexCharOnly.false41
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false41: 
+cmp ebx, 45
+jne .ELexCharOnly.false42
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false42: 
+cmp ebx, 43
+jne .ELexCharOnly.false43
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false43: 
+cmp ebx, 42
+jne .ELexCharOnly.false44
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false44: 
+cmp ebx, 47
+jne .ELexCharOnly.false45
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false45: 
+cmp ebx, 58
+jne .ELexCharOnly.false46
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false46: 
+cmp ebx, 38
+jne .ELexCharOnly.false47
+mov ecx, 8
+mov eax, ecx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false47: 
+cmp ebx, 124
+jne .ELexCharOnly.false48
+mov ebx, 8
+mov eax, ebx
+jmp .ELexCharOnly.return
+.ELexCharOnly.false48: 
+mov ebx, 2
+mov eax, ebx
+jmp .ELexCharOnly.return
+.ELexCharOnly.return: 
+.ELexCharOnly.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+ELexing: 
+ push ebp
+ mov ebp, esp
+ sub esp, 272
+mov dword[ebp-4],0
+mov ebx, [ebp+12]
+push ebx
+call extraShellLen
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+mov dword[ebp-20],0
+mov dword[ebp-24],0
+lea ebx, [ebp-20]
+mov dword [ebp-24], ebx
+mov dword[ebp-28],0
+mov dword[ebp-32],0
+mov dword[ebp-36],0
+mov dword[ebp-40],0
+mov dword[ebp-44],0
+mov dword[ebp-48],0
+mov ebx, [ebp+16]
+mov dword [ebp-48], ebx
+mov esi, [ebp-48]
+mov edi, [esi + HeapFiber.endPtr]
+mov dword [ebp-40], edi
+mov esi, [ebp-48]
+mov edi, [esi + HeapFiber.endPtr]
+mov dword [ebp-44], edi
+mov dword[ebp-56],0
+mov dword[ebp-76],0
+..ELexing.iter6: 
+mov edi, [ebp-16]
+mov edx, [ebp-4]
+cmp edi, edx
+jl .ELexing.false49
+jmp .break.ELexing.iter6
+.ELexing.false49: 
+mov edi, [ebp-16]
+mov ebx, [ebp+12]
+add edi, ebx
+mov dword [ebp-36], edi
+xor eax, eax
+mov ecx, [ebp-36]
+mov al, byte [ecx]
+mov ecx, [ebp-24]
+mov byte [ecx], al
+.whilestart: 
+mov edi, [ebp-12]
+cmp edi, 0
+jne .ELexing.false50
+mov ebx, [ebp-24]
+push ebx
+call ELexCharOnly
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+cmp edi, 11
+jne .ELexing.false51
+mov dword [ebp-12], 4
+mov edi, [ebp-40]
+mov dword [ebp-32], edi
+jmp .whilebye
+.ELexing.false51: 
+mov edi, [ebp-8]
+cmp edi, 1
+jne .ELexing.false52
+mov dword [ebp-12], 3
+mov edi, [ebp-40]
+mov dword [ebp-32], edi
+jmp .whilebye
+.ELexing.false52: 
+mov edi, [ebp-8]
+cmp edi, 3
+jne .ELexing.false53
+mov dword [ebp-12], 2
+mov edi, [ebp-40]
+mov dword [ebp-32], edi
+jmp .whilestart
+.ELexing.false53: 
+mov edi, [ebp-8]
+cmp edi, 2
+jne .ELexing.false54
+mov dword [ebp-12], 1
+mov edi, [ebp-40]
+mov dword [ebp-32], edi
+jmp .whilestart
+.ELexing.false54: 
+mov edi, [ebp-8]
+cmp edi, 8
+jne .ELexing.false55
+mov dword [ebp-12], 5
+mov edi, [ebp-40]
+mov dword [ebp-32], edi
+mov esi, [ebp-24]
+mov eax, [esi]
+mov ecx, [ebp-32]
+mov dword [ecx], eax
+add dword [ebp-40], 1
+jmp .whilebye
+.ELexing.false55: 
+mov edi, [ebp-8]
+cmp edi, 9
+je .ELexing.false56
+mov edi, [ebp-8]
+mov dword [ebp-52], edi
+mov dword[ebp-80],0
+mov edi, [ebp-40]
+mov dword [ebp-80], edi
+add dword [ebp-40], 4
+mov esi, [ebp-24]
+mov eax, [esi]
+mov ecx, [ebp-80]
+mov dword [ecx], eax
+mov ebx, [ebp-80]
+mov dword [ebp-56], ebx
+lea ebx, [ebp-60]
+push ebx
+lea ebx, [ebp-52]
+push ebx
+call add_List_EToken
+add esp, 8
+.ELexing.false56: 
+jmp .whilebye
+.ELexing.false50: 
+mov edi, [ebp-12]
+cmp edi, 1
+jne .ELexing.false57
+mov ebx, [ebp-24]
+push ebx
+call ELexCharOnly
+add esp, 4
+mov dword [ebp-8], eax
+mov dword[ebp-84],0
+mov edi, [ebp-40]
+mov dword [ebp-84], edi
+mov edi, [ebp-8]
+cmp edi, 2
+jne .ELexing.false58
+xor eax, eax
+mov ecx, [ebp-24]
+mov ax, word [ecx]
+mov ecx, [ebp-40]
+mov word [ecx], ax
+add dword [ebp-40], 1
+jmp .whilebye
+jmp .ELexing.elses6
+.ELexing.false58: 
+mov ebx, [ebp-40]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 4
+add ebx, ecx
+add dword [ebp-40], ebx
+mov dword [ebp-12], 0
+mov dword [ebp-52], 2
+mov edi, [ebp-32]
+mov dword [ebp-56], edi
+lea ebx, [ebp-60]
+push ebx
+lea ebx, [ebp-52]
+push ebx
+call add_List_EToken
+add esp, 8
+jmp .whilestart
+.ELexing.elses6: 
+.ELexing.false57: 
+mov edi, [ebp-12]
+cmp edi, 2
+jne .ELexing.false59
+mov ebx, [ebp-24]
+push ebx
+call ELexCharOnly
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+cmp edi, 3
+jne .ELexing.false60
+xor eax, eax
+mov ecx, [ebp-24]
+mov ax, word [ecx]
+mov ecx, [ebp-40]
+mov word [ecx], ax
+add dword [ebp-40], 1
+jmp .whilebye
+jmp .ELexing.elses7
+.ELexing.false60: 
+mov ebx, [ebp-40]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 4
+add ebx, ecx
+add dword [ebp-40], ebx
+mov dword [ebp-12], 0
+mov dword [ebp-52], 3
+mov edi, [ebp-32]
+mov dword [ebp-56], edi
+lea ebx, [ebp-60]
+push ebx
+lea ebx, [ebp-52]
+push ebx
+call add_List_EToken
+add esp, 8
+jmp .whilestart
+.ELexing.elses7: 
+jmp .whilebye
+.ELexing.false59: 
+mov edi, [ebp-12]
+cmp edi, 3
+jne .ELexing.false61
+mov ebx, [ebp-24]
+push ebx
+call ELexCharOnly
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+cmp edi, 1
+je .ELexing.false62
+xor eax, eax
+mov ecx, [ebp-24]
+mov ax, word [ecx]
+mov ecx, [ebp-40]
+mov word [ecx], ax
+add dword [ebp-40], 1
+jmp .whilebye
+jmp .ELexing.elses8
+.ELexing.false62: 
+mov ebx, [ebp-40]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 4
+add ebx, ecx
+add dword [ebp-40], ebx
+mov dword [ebp-12], 0
+mov dword [ebp-52], 1
+mov edi, [ebp-32]
+mov dword [ebp-56], edi
+lea ebx, [ebp-60]
+push ebx
+lea ebx, [ebp-52]
+push ebx
+call add_List_EToken
+add esp, 8
+jmp .whilebye
+.ELexing.elses8: 
+.ELexing.false61: 
+mov edi, [ebp-12]
+cmp edi, 4
+jne .ELexing.false63
+mov ebx, [ebp-24]
+push ebx
+call ELexCharOnly
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+cmp edi, 11
+je .ELexing.false64
+add dword [ebp-40], 1
+jmp .whilebye
+jmp .ELexing.elses9
+.ELexing.false64: 
+mov ebx, [ebp-40]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 4
+add ebx, ecx
+add dword [ebp-40], ebx
+mov dword [ebp-12], 0
+jmp .whilebye
+.ELexing.elses9: 
+.ELexing.false63: 
+mov edi, [ebp-12]
+cmp edi, 5
+jne .ELexing.false65
+mov ebx, [ebp-24]
+push ebx
+call ELexCharOnly
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+cmp edi, 8
+jne .ELexing.false66
+xor eax, eax
+mov ecx, [ebp-24]
+mov ax, word [ecx]
+mov ecx, [ebp-40]
+mov word [ecx], ax
+add dword [ebp-40], 1
+mov dword [ebp-12], 0
+mov dword [ebp-52], 8
+mov edi, [ebp-32]
+mov dword [ebp-56], edi
+lea ebx, [ebp-60]
+push ebx
+lea ebx, [ebp-52]
+push ebx
+call add_List_EToken
+add esp, 8
+mov ebx, [ebp-40]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 4
+add ebx, ecx
+add dword [ebp-40], ebx
+jmp .whilebye
+jmp .ELexing.elses10
+.ELexing.false66: 
+mov ebx, [ebp-40]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 4
+add ebx, ecx
+add dword [ebp-40], ebx
+mov dword [ebp-12], 0
+mov dword [ebp-52], 8
+mov edi, [ebp-32]
+mov dword [ebp-56], edi
+lea ebx, [ebp-60]
+push ebx
+lea ebx, [ebp-52]
+push ebx
+call add_List_EToken
+add esp, 8
+jmp .whilebye
+.ELexing.elses10: 
+.ELexing.false65: 
+.whilebye: 
+inc dword [ebp-16]
+mov ebx, [ebp-16]
+.continue.ELexing.iter6: 
+jmp ..ELexing.iter6
+.break.ELexing.iter6: 
+lea ebx, [ebp-60]
+mov esi, ebx
+jmp .ELexing.return
+.ELexing.return: 
+mov edi, [ebp+8]
+test edi, edi
+jz .ELexing.retn
+mov ecx, SIZE_LIST_ETOKEN/4
+rep movsd
+.ELexing.retn: 
+add esp, 272
+mov esp, ebp
+pop ebp
+ret 
+extraShellLen: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+push edi
+mov edi, [ebp+8]
+xor ebx, ebx
+.next_iter: 
+mov eax, ebx
+cmp byte [edi + eax], 0
+je .close
+inc ebx
+jmp .next_iter
+.close: 
+pop edi
+mov dword[ebp-4],0
+mov dword [ebp-4], ebx
+mov edi, [ebp-4]
+mov eax, edi
+jmp .extraShellLen.return
+.extraShellLen.return: 
+.extraShellLen.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+extraShellStrif: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call extraShellLen
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+call extraShellLen
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+cmp edi, edx
+je .extraShellStrif.false67
+mov ebx, 0
+mov eax, ebx
+jmp .extraShellStrif.return
+jmp .extraShellStrif.elses11
+.extraShellStrif.false67: 
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+mov dword[ebp-12],0
+mov ecx, [ebp-4]
+mov ebx, [ebp-4]
+mov dword [ebp-12], 0
+cmp ebx, 0
+je .nop.extraShellStrif.iter7
+xor ebx, ebx
+..extraShellStrif.iter7: 
+push ebx
+mov eax, [ebp-12]
+mov dl, byte [esi + eax]
+cmp byte [edi + eax], dl
+jne .strif.closeFalse
+cmp byte [edi + eax], 0
+je .strif.close
+.continue.extraShellStrif.iter7: 
+pop ebx
+inc ebx
+mov dword [ebp-12], ebx
+cmp ebx, [ebp-4]
+jne ..extraShellStrif.iter7
+.nop.extraShellStrif.iter7: 
+.strif.close: 
+mov ebx, 1
+mov eax, ebx
+jmp .extraShellStrif.return
+.strif.closeFalse: 
+mov ebx, 0
+mov eax, ebx
+jmp .extraShellStrif.return
+.extraShellStrif.elses11: 
+.extraShellStrif.return: 
+.extraShellStrif.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+extraShellNextCommand: 
+ push ebp
+ mov ebp, esp
+ sub esp, 80
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+mov dword[ebp-20],0
+mov dword [isHighCaps], 0
+sub esp, 64
+mov dword [writeBuffer], esp
+xor eax, eax
+.iter0: 
+mov esi, [writeBuffer]
+add esi, eax
+mov byte [esi], 0
+inc eax
+cmp eax, 64
+jne .iter0
+mov edi, [writeBuffer]
+mov dword [ebp-8], edi
+mov ebx, 4
+mov ecx, 8
+or ebx, ecx
+push ebx
+lea ebx, [str_const_1]
+push str_const_1
+call vga_putsc
+add esp, 8
+mov ebx, 4
+mov ecx, 1
+or ebx, ecx
+mov ecx, 8
+or ebx, ecx
+push ebx
+lea ebx, [str_const_2]
+push str_const_2
+call vga_putsc
+add esp, 8
+lea ebx, [str_const_3]
+push str_const_3
+call vga_puts
+add esp, 4
+..extraShellNextCommand.iter8: 
+call pci_keyboardGetKey
+add esp, 0
+mov dword [ebp-4], eax
+mov edi, [ebp-4]
+cmp edi, 65
+jl .extraShellNextCommand.false68
+mov edi, [ebp-4]
+cmp edi, 90
+jg .extraShellNextCommand.false68
+mov edi, [ebp-16]
+cmp edi, 64
+jge .extraShellNextCommand.false68
+mov edi, [isHighCaps]
+cmp edi, 0
+jne .extraShellNextCommand.false69
+add dword [ebp-4], 32
+mov ecx, [ebp-8]
+mov edx, [ebp-4]
+mov byte [ecx], dl
+jmp .extraShellNextCommand.elses12
+.extraShellNextCommand.false69: 
+mov ecx, [ebp-8]
+mov edx, [ebp-4]
+mov byte [ecx], dl
+.extraShellNextCommand.elses12: 
+mov dword [PCIKeyboardCode], 0
+mov edi, [ebp-4]
+push edi
+call vga_put
+add esp, 4
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+inc dword [ebp-16]
+mov ebx, [ebp-16]
+.extraShellNextCommand.false68: 
+mov edi, [ebp-4]
+cmp edi, 20
+jne .extraShellNextCommand.false70
+mov dword [PCIKeyboardCode], 0
+mov edi, [isHighCaps]
+cmp edi, 1
+jne .extraShellNextCommand.false71
+mov dword [isHighCaps], 0
+jmp .extraShellNextCommand.elses13
+.extraShellNextCommand.false71: 
+mov dword [isHighCaps], 1
+.extraShellNextCommand.elses13: 
+.extraShellNextCommand.false70: 
+mov edi, [ebp-4]
+cmp edi, 13
+jne .extraShellNextCommand.false72
+call vga_newLine
+add esp, 0
+mov edi, [ebp-16]
+cmp edi, 8
+jne .extraShellNextCommand.false73
+lea ebx, [str_const_4]
+push str_const_4
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+add esp, 8
+cmp eax, 0
+je .extraShellNextCommand.false73
+lea ebx, [str_const_5]
+push str_const_5
+call vga_putsl
+add esp, 4
+call FunDebug
+add esp, 0
+jmp .extraShellNextCommand.elses14
+.extraShellNextCommand.false73: 
+mov edi, [ebp-16]
+cmp edi, 4
+jne .extraShellNextCommand.false74
+lea ebx, [str_const_6]
+push str_const_6
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+add esp, 8
+cmp eax, 0
+je .extraShellNextCommand.false74
+lea ebx, [str_const_7]
+push str_const_7
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_8]
+push str_const_8
+call vga_putsl
+add esp, 4
+jmp .extraShellNextCommand.elses15
+.extraShellNextCommand.false74: 
+mov edi, [ebp-16]
+cmp edi, 5
+jne .extraShellNextCommand.false75
+lea ebx, [str_const_9]
+push str_const_9
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+add esp, 8
+cmp eax, 0
+je .extraShellNextCommand.false75
+lea ebx, [str_const_10]
+push str_const_10
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_11]
+push str_const_11
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_12]
+push str_const_12
+call vga_putsl
+add esp, 4
+jmp .extraShellNextCommand.elses16
+.extraShellNextCommand.false75: 
+mov edi, [ebp-16]
+cmp edi, 5
+jne .extraShellNextCommand.false76
+lea ebx, [str_const_13]
+push str_const_13
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+add esp, 8
+cmp eax, 0
+je .extraShellNextCommand.false76
+call vgaclear
+add esp, 0
+jmp .extraShellNextCommand.elses17
+.extraShellNextCommand.false76: 
+mov edi, [ebp-16]
+cmp edi, 6
+jne .extraShellNextCommand.false77
+lea ebx, [str_const_14]
+push str_const_14
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+add esp, 8
+cmp eax, 0
+je .extraShellNextCommand.false77
+lea ebx, [str_const_15]
+push str_const_15
+call vga_putsl
+add esp, 4
+jmp .extraShellNextCommand.elses18
+.extraShellNextCommand.false77: 
+lea ebx, [str_const_16]
+push str_const_16
+call vga_putsl
+add esp, 4
+.extraShellNextCommand.elses18: 
+.extraShellNextCommand.elses17: 
+.extraShellNextCommand.elses16: 
+.extraShellNextCommand.elses15: 
+.extraShellNextCommand.elses14: 
+xor eax, eax
+.iter: 
+mov esi, [writeBuffer]
+add esi, eax
+mov byte [esi], 0
+inc eax
+cmp eax, 64
+jne .iter
+add esp, 64
+jmp .extraShellNextCommand.retn
+.extraShellNextCommand.false72: 
+mov edi, [ebp-4]
+cmp edi, 8
+jne .extraShellNextCommand.false78
+mov ebx, [ebp-8]
+mov edi, [writeBuffer]
+cmp ebx, edi
+je .extraShellNextCommand.false79
+dec dword [ebp-16]
+mov ebx, [ebp-16]
+dec dword [ebp-8]
+mov ebx, [ebp-8]
+mov ecx, [ebp-8]
+mov edx, 0
+mov byte [ecx], dl
+dec dword [videobuffer_x]
+mov ebx, [videobuffer_x]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edx, [videobuffer]
+mov byte [edx], 0
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .extraShellNextCommand.false80
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer]
+.extraShellNextCommand.false80: 
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .extraShellNextCommand.false81
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+add esp, 0
+.extraShellNextCommand.false81: 
+call vga_cursorSet
+add esp, 0
+mov dword [PCIKeyboardCode], 0
+.extraShellNextCommand.false79: 
+.extraShellNextCommand.false78: 
+mov edi, [ebp-4]
+cmp edi, 48
+jl .extraShellNextCommand.false82
+mov edi, [ebp-4]
+cmp edi, 58
+jg .extraShellNextCommand.false82
+mov dword [PCIKeyboardCode], 0
+mov edi, [ebp-4]
+push edi
+call vga_put
+add esp, 4
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+inc dword [ebp-16]
+mov ebx, [ebp-16]
+.extraShellNextCommand.false82: 
+.continue.extraShellNextCommand.iter8: 
+jmp ..extraShellNextCommand.iter8
+.extraShellNextCommand.retn: 
+add esp, 80
+mov esp, ebp
+pop ebp
+ret 
+idt_setGate: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+lea eax, [idt]
+mov dword [ebp-4], eax
+mov edi, [ebp+8]
+mov ebx, SIZE_IDTENTRY
+imul edi, ebx
+add dword [ebp-4], edi
+mov ebx, [ebp+12]
+and ebx, 65535
+mov esi, [ebp-4]
+mov word [esi + IDTEntry.offset_low], bx
+mov ebx, [ebp+12]
+shr ebx, 16
+mov ecx, 65535
+and ebx, ecx
+mov esi, [ebp-4]
+mov word [esi + IDTEntry.offset_high], bx
+mov di, [ebp+16]
+mov esi, [ebp-4]
+mov word [esi + IDTEntry.selector], di
+mov esi, [ebp-4]
+mov byte [esi + IDTEntry.zero], 0
+mov dl, [ebp+20]
+mov esi, [ebp-4]
+mov byte [esi + IDTEntry.type_attr], dl
+.idt_setGate.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+idt_ripRemap: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov al, 0x11
+out 0x20, al
+out 0xA0, al
+mov al, 0x20
+out 0x21, al
+mov al, 0x28
+out 0xA1, al
+mov al, 0x04
+out 0x21, al
+mov al, 0x02
+out 0xA1, al
+mov al, 0x01
+out 0x21, al
+out 0xA1, al
+mov al, 0xFD
+out 0x21, al
+mov al, 0xFF
+out 0xA1, al
+.idt_ripRemap.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+idt_setGates: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+xor ebx, ebx
+mov dword [ebp-4], 0
+..idt_setGates.iter9: 
+push ebx
+push 142
+push 8
+lea ebx, [idt_EmpyteGate]
+push ebx
+mov edi, [ebp-4]
+push edi
+call idt_setGate
+add esp, 16
+.continue.idt_setGates.iter9: 
+pop ebx
+inc ebx
+mov dword [ebp-4], ebx
+cmp ebx, 256
+jne ..idt_setGates.iter9
+.idt_setGates.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+idt_EmpyteGate: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+pusha 
+lea ebx, [str_const_17]
+push str_const_17
+call vga_puts
+add esp, 4
+mov dx, 0x20
+mov al, 0x20
+out dx, al
+popa 
+iretd 
+.idt_EmpyteGate.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+idt_init: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, 255
+mov ecx, SIZE_IDTENTRY
+imul ebx, ecx
+mov ecx, 1
+sub ebx, ecx
+mov word [idtp.limit], bx
+lea eax, [idt]
+mov dword [idtp.base], eax
+lidt [idtp]
+.idt_init.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+idt_start: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov al, 0xFD
+mov dx, 0x21
+out dx, al
+sti 
+.idt_start.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+FunDebug_dump: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov edi, [ebp+16]
+sub esp, 8
+mov dword [esp], edi
+mov dword [esp+4], 0
+mov ebx, esp
+..FunDebug_dump.iter10: 
+push ebx
+mov eax, [ebp+8]
+mov edx, [qsr.Pool.PoolPtr]
+add edx, eax
+xor ecx, ecx
+mov cl, byte [edx]
+mov dword [ebp-12], ecx
+mov ebx, [ebp-12]
+mov ecx, 16
+mov edx, ebx
+cdq
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov dword [ebp-4], ebx
+imul ebx, 16
+mov ecx, [ebp-12]
+sub ecx, ebx
+mov dword [ebp-8], ecx
+mov edi, [ebp-4]
+cmp edi, 10
+jge .FunDebug_dump.false83
+add dword [ebp-4], 48
+jmp .FunDebug_dump.elses19
+.FunDebug_dump.false83: 
+add dword [ebp-4], 55
+.FunDebug_dump.elses19: 
+mov edi, [ebp-8]
+cmp edi, 10
+jge .FunDebug_dump.false84
+add dword [ebp-8], 48
+jmp .FunDebug_dump.elses20
+.FunDebug_dump.false84: 
+add dword [ebp-8], 55
+.FunDebug_dump.elses20: 
+lea ebx, [ebp-4]
+push ebx
+call vga_puts2
+add esp, 4
+lea ebx, [ebp-8]
+push ebx
+call vga_puts2
+add esp, 4
+lea ebx, [str_const_18]
+push str_const_18
+call vga_puts
+add esp, 4
+mov edi, [ebp+12]
+cmp edi, 16
+jne .FunDebug_dump.false85
+lea ebx, [str_const_19]
+push str_const_19
+call vga_puts
+add esp, 4
+mov ebx, [ebp+12]
+sub ebx, 1
+sub dword [ebp+8], ebx
+mov edi, [ebp+12]
+sub esp, 8
+mov dword [esp], edi
+mov dword [esp+4], 0
+mov ebx, esp
+..FunDebug_dump.iter11: 
+push ebx
+mov eax, [ebp+8]
+mov edx, [qsr.Pool.PoolPtr]
+add edx, eax
+xor ecx, ecx
+mov cl, byte [edx]
+mov dword [ebp-12], ecx
+mov edi, [ebp-12]
+cmp edi, 0
+jne .FunDebug_dump.false86
+lea ebx, [str_const_20]
+push str_const_20
+call vga_puts
+add esp, 4
+jmp .FunDebug_dump.elses21
+.FunDebug_dump.false86: 
+lea ebx, [ebp-12]
+push ebx
+call vga_puts2
+add esp, 4
+.FunDebug_dump.elses21: 
+inc dword [ebp+8]
+mov ebx, [ebp+8]
+.continue.FunDebug_dump.iter11: 
+pop ebx
+mov edx, dword [ebx]
+inc dword [ebx+4]
+cmp dword [ebx+4], edx
+jne ..FunDebug_dump.iter11
+add esp, 8
+call vga_newLine
+add esp, 0
+mov dword [ebp+12], 0
+.FunDebug_dump.false85: 
+inc dword [ebp+8]
+mov ebx, [ebp+8]
+inc dword [ebp+12]
+mov ebx, [ebp+12]
+.continue.FunDebug_dump.iter10: 
+pop ebx
+mov edx, dword [ebx]
+inc dword [ebx+4]
+cmp dword [ebx+4], edx
+jne ..FunDebug_dump.iter10
+add esp, 8
+.FunDebug_dump.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+FunDebug_read: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+mov dword [ebp-4], ebx
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov dword [PCIKeyboardCode], 0
+..FunDebug_read.iter12: 
+call pci_keyboardGetKey
+add esp, 0
+mov dword [ebp-12], eax
+mov edi, [ebp-12]
+cmp edi, 65
+jl .FunDebug_read.false87
+mov edi, [ebp-12]
+cmp edi, 90
+jg .FunDebug_read.false87
+mov edi, [ebp-8]
+cmp edi, 64
+jge .FunDebug_read.false87
+mov edi, [isHighCaps]
+cmp edi, 0
+jne .FunDebug_read.false88
+add dword [ebp-12], 32
+mov ecx, [ebp-4]
+mov edx, [ebp-12]
+mov byte [ecx], dl
+jmp .FunDebug_read.elses22
+.FunDebug_read.false88: 
+mov ecx, [ebp-4]
+mov edx, [ebp-12]
+mov byte [ecx], dl
+.FunDebug_read.elses22: 
+mov dword [PCIKeyboardCode], 0
+mov edi, [ebp-12]
+push edi
+call vga_put
+add esp, 4
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+.FunDebug_read.false87: 
+mov edi, [ebp-12]
+cmp edi, 48
+jl .FunDebug_read.false89
+mov edi, [ebp-12]
+cmp edi, 58
+jg .FunDebug_read.false89
+mov dword [PCIKeyboardCode], 0
+mov edi, [ebp-12]
+push edi
+call vga_put
+add esp, 4
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+.FunDebug_read.false89: 
+mov edi, [ebp-12]
+cmp edi, 8
+jne .FunDebug_read.false90
+mov ebx, [ebp-4]
+mov ecx, [ebp+8]
+cmp ebx, ecx
+je .FunDebug_read.false91
+dec dword [ebp-8]
+mov ebx, [ebp-8]
+dec dword [ebp-4]
+mov ebx, [ebp-4]
+mov ecx, [ebp-4]
+mov edx, 0
+mov byte [ecx], dl
+dec dword [videobuffer_x]
+mov ebx, [videobuffer_x]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edx, [videobuffer]
+mov byte [edx], 0
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .FunDebug_read.false92
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer]
+.FunDebug_read.false92: 
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .FunDebug_read.false93
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+add esp, 0
+.FunDebug_read.false93: 
+call vga_cursorSet
+add esp, 0
+mov dword [PCIKeyboardCode], 0
+.FunDebug_read.false91: 
+.FunDebug_read.false90: 
+mov edi, [ebp-12]
+cmp edi, 13
+jne .FunDebug_read.false94
+call vga_newLine
+add esp, 0
+mov dword [PCIKeyboardCode], 0
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .FunDebug_read.return
+.FunDebug_read.false94: 
+.continue.FunDebug_read.iter12: 
+jmp ..FunDebug_read.iter12
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .FunDebug_read.return
+.FunDebug_read.return: 
+.FunDebug_read.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+FunDebug: 
+ push ebp
+ mov ebp, esp
+ sub esp, 176
+mov edi, [FunDebugStr]
+cmp edi, 0
+jne .FunDebug.false95
+push 512
+call malloc
+add esp, 4
+mov dword [FunDebugStr], eax
+.FunDebug.false95: 
+mov edi, [FunDebugBuffer]
+cmp edi, 0
+jne .FunDebug.false96
+push 512
+call malloc
+add esp, 4
+mov dword [FunDebugBuffer], eax
+.FunDebug.false96: 
+mov dword[ebp-4],0
+mov edi, [FunDebugStr]
+mov dword [ebp-4], edi
+mov dword[ebp-8],0
+mov edi, [FunDebugBuffer]
+mov dword [ebp-8], edi
+lea ebx, [str_const_21]
+push str_const_21
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_22]
+push str_const_22
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_23]
+push str_const_23
+call vga_putsl
+add esp, 4
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+mov dword[ebp-20],0
+mov dword[ebp-24],0
+mov dword[ebp-28],0
+mov dword[ebp-32],0
+mov dword[ebp-36],0
+mov dword[ebp-40],0
+..FunDebug.iter13: 
+lea ebx, [str_const_24]
+push str_const_24
+call vga_puts
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+push str_const_6
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false97
+lea ebx, [str_const_25]
+push str_const_25
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_26]
+push str_const_26
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_27]
+push str_const_27
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_28]
+push str_const_28
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_29]
+push str_const_29
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_30]
+push str_const_30
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_31]
+push str_const_31
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_32]
+push str_const_32
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_33]
+push str_const_33
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_34]
+push str_const_34
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_35]
+push str_const_35
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_36]
+push str_const_36
+call vga_putsl
+add esp, 4
+jmp .FunDebug.elses23
+.FunDebug.false97: 
+lea ebx, [str_const_37]
+push str_const_37
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false98
+Console.endl 
+call qsr.PoolPrint
+add esp, 0
+jmp .FunDebug.elses24
+.FunDebug.false98: 
+lea ebx, [str_const_38]
+push str_const_38
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false99
+lea ebx, [str_const_39]
+push str_const_39
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-16], eax
+lea ebx, [str_const_40]
+push str_const_40
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-20], eax
+mov edi, [ebp-16]
+mov dword [ebp-24], edi
+mov dword [ebp-32], 1
+mov edi, [ebp-20]
+push edi
+mov edi, [ebp-32]
+push edi
+mov edi, [ebp-24]
+push edi
+call FunDebug_dump
+add esp, 12
+jmp .FunDebug.elses25
+.FunDebug.false99: 
+lea ebx, [str_const_41]
+push str_const_41
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false100
+lea ebx, [str_const_42]
+push str_const_42
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-12], eax
+mov edx, [qsr.Pool.PoolMaxSize]
+mov ecx, [ebp-12]
+sub edx, ecx
+mov dword [ebp-16], edx
+mov edi, [ebp-16]
+mov dword [ebp-24], edi
+mov dword [ebp-32], 1
+mov edi, [ebp-12]
+push edi
+mov edi, [ebp-32]
+push edi
+mov edi, [ebp-24]
+push edi
+call FunDebug_dump
+add esp, 12
+jmp .FunDebug.elses26
+.FunDebug.false100: 
+lea ebx, [str_const_43]
+push str_const_43
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false101
+mov dword[ebp-44],0
+mov eax, [firstPoolHeader]
+mov dword [ebp-44], eax
+..FunDebug.iter14: 
+lea ebx, [str_const_44]
+push str_const_44
+call vga_putsl
+add esp, 4
+mov esi, [ebp-44]
+mov edi, [esi + PoolHeader.size]
+push edi
+call vga_putsl1
+add esp, 4
+lea ebx, [str_const_45]
+push str_const_45
+call printq_string
+add esp, 4
+mov esi, [ebp-44]
+mov ebx, [esi + PoolHeader.next]
+push ebx
+call vga_putsl1
+add esp, 4
+lea ebx, [str_const_46]
+push str_const_46
+call printq_string
+add esp, 4
+mov esi, [ebp-44]
+mov ebx, [esi + PoolHeader.back]
+push ebx
+call vga_putsl1
+add esp, 4
+lea ebx, [str_const_47]
+push str_const_47
+call vga_putsl
+add esp, 4
+mov edi, [ebp-24]
+push edi
+call vga_puts2
+add esp, 4
+lea ebx, [str_const_48]
+push str_const_48
+call vga_puts
+add esp, 4
+lea ebx, [str_const_49]
+push str_const_49
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+lea ebx, [str_const_50]
+push str_const_50
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false102
+dec dword [ebp-24]
+mov ebx, [ebp-24]
+mov esi, [ebp-44]
+mov ebx, [esi + PoolHeader.back]
+mov dword [ebp-44], ebx
+.FunDebug.false102: 
+lea ebx, [str_const_51]
+push str_const_51
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false103
+inc dword [ebp-24]
+mov ebx, [ebp-24]
+mov esi, [ebp-44]
+mov ebx, [esi + PoolHeader.next]
+mov dword [ebp-44], ebx
+.FunDebug.false103: 
+lea ebx, [str_const_52]
+push str_const_52
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false104
+jmp .break.FunDebug.iter14
+.FunDebug.false104: 
+.continue.FunDebug.iter14: 
+jmp ..FunDebug.iter14
+.break.FunDebug.iter14: 
+jmp .FunDebug.elses27
+.FunDebug.false101: 
+lea ebx, [str_const_53]
+push str_const_53
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false105
+lea ebx, [str_const_54]
+push str_const_54
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-16], eax
+push str_const_40
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-20], eax
+mov edi, [ebp-16]
+mov dword [ebp-24], edi
+mov dword [ebp-32], 1
+mov edi, [ebp-20]
+sub esp, 8
+mov dword [esp], edi
+mov dword [esp+4], 0
+mov ebx, esp
+..FunDebug.iter15: 
+push ebx
+mov edx, [ebp-24]
+xor ecx, ecx
+mov cl, byte [edx]
+mov dword [ebp-28], ecx
+mov ebx, [ebp-28]
+mov ecx, 16
+mov edx, ebx
+cdq
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov dword [ebp-36], ebx
+imul ebx, 16
+mov ecx, [ebp-28]
+sub ecx, ebx
+mov dword [ebp-40], ecx
+mov edi, [ebp-36]
+cmp edi, 10
+jge .FunDebug.false106
+add dword [ebp-36], 48
+jmp .FunDebug.elses28
+.FunDebug.false106: 
+add dword [ebp-36], 55
+.FunDebug.elses28: 
+mov edi, [ebp-40]
+cmp edi, 10
+jge .FunDebug.false107
+add dword [ebp-40], 48
+jmp .FunDebug.elses29
+.FunDebug.false107: 
+add dword [ebp-40], 55
+.FunDebug.elses29: 
+lea ebx, [ebp-36]
+push ebx
+call vga_puts2
+add esp, 4
+lea ebx, [ebp-40]
+push ebx
+call vga_puts2
+add esp, 4
+push str_const_18
+call vga_puts
+add esp, 4
+mov edi, [ebp-32]
+cmp edi, 16
+jne .FunDebug.false108
+push str_const_19
+call vga_puts
+add esp, 4
+mov ebx, [ebp-32]
+sub ebx, 1
+sub dword [ebp-24], ebx
+mov edi, [ebp-32]
+sub esp, 8
+mov dword [esp], edi
+mov dword [esp+4], 0
+mov ebx, esp
+..FunDebug.iter16: 
+push ebx
+mov edx, [ebp-24]
+xor ecx, ecx
+mov cl, byte [edx]
+mov dword [ebp-28], ecx
+mov edi, [ebp-28]
+cmp edi, 0
+jne .FunDebug.false109
+push str_const_20
+call vga_puts
+add esp, 4
+jmp .FunDebug.elses30
+.FunDebug.false109: 
+lea ebx, [ebp-28]
+push ebx
+call vga_puts2
+add esp, 4
+.FunDebug.elses30: 
+inc dword [ebp-24]
+mov ebx, [ebp-24]
+.continue.FunDebug.iter16: 
+pop ebx
+mov edx, dword [ebx]
+inc dword [ebx+4]
+cmp dword [ebx+4], edx
+jne ..FunDebug.iter16
+add esp, 8
+dec dword [ebp-24]
+mov ebx, [ebp-24]
+call vga_newLine
+add esp, 0
+mov dword [ebp-32], 0
+.FunDebug.false108: 
+inc dword [ebp-24]
+mov ebx, [ebp-24]
+inc dword [ebp-32]
+mov ebx, [ebp-32]
+.continue.FunDebug.iter15: 
+pop ebx
+mov edx, dword [ebx]
+inc dword [ebx+4]
+cmp dword [ebx+4], edx
+jne ..FunDebug.iter15
+add esp, 8
+jmp .FunDebug.elses31
+.FunDebug.false105: 
+lea ebx, [str_const_55]
+push str_const_55
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false110
+lea ebx, [str_const_56]
+push str_const_56
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-16], eax
+mov ecx, [ebp-16]
+mov edx, [ecx]
+mov dword [ebp-16], edx
+lea ebx, [str_const_57]
+push str_const_57
+call vga_putsl
+add esp, 4
+mov edi, [ebp-16]
+push edi
+call vga_putsl1
+add esp, 4
+jmp .FunDebug.elses32
+.FunDebug.false110: 
+lea ebx, [str_const_58]
+push str_const_58
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false111
+push str_const_56
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-16], eax
+push str_const_57
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-20], eax
+mov ecx, [ebp-16]
+mov edx, [ebp-20]
+mov byte [ecx], dl
+jmp .FunDebug.elses33
+.FunDebug.false111: 
+lea ebx, [str_const_59]
+push str_const_59
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false112
+lea ebx, [str_const_60]
+push str_const_60
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-16], eax
+lea ebx, [str_const_61]
+push str_const_61
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-20], eax
+mov ecx, [ebp-16]
+mov edx, [ebp-20]
+mov dword [ecx], edx
+jmp .FunDebug.elses34
+.FunDebug.false112: 
+lea ebx, [str_const_62]
+push str_const_62
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false113
+call dword [ebp-8]
+mov dword [ebp-28], eax
+lea ebx, [str_const_63]
+push str_const_63
+call vga_putsl
+add esp, 4
+mov edi, [ebp-28]
+push edi
+call printq_int32
+add esp, 4
+jmp .FunDebug.elses35
+.FunDebug.false113: 
+lea ebx, [str_const_64]
+push str_const_64
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false114
+push str_const_56
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-28], eax
+call dword [ebp-28]
+mov dword [ebp-28], eax
+push str_const_63
+call vga_putsl
+add esp, 4
+mov edi, [ebp-28]
+push edi
+call vga_putsl1
+add esp, 4
+jmp .FunDebug.elses36
+.FunDebug.false114: 
+lea ebx, [str_const_65]
+push str_const_65
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false115
+push str_const_56
+call vga_putsl
+add esp, 4
+mov ebx, [ebp-4]
+push ebx
+call FunDebug_read
+add esp, 4
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+push ebx
+call ConvertStringToInt
+add esp, 4
+mov dword [ebp-16], eax
+mov ecx, [ebp-16]
+push str_const_57
+call vga_putsl
+add esp, 4
+mov edi, [ebp-16]
+push edi
+call vga_putsl1
+add esp, 4
+jmp .FunDebug.elses37
+.FunDebug.false115: 
+push str_const_52
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 0
+je .FunDebug.false116
+mov ebx, [ebp-4]
+push ebx
+call mfree
+add esp, 4
+mov ebx, 0
+mov eax, ebx
+jmp .FunDebug.return
+.FunDebug.false116: 
+.FunDebug.elses37: 
+.FunDebug.elses36: 
+.FunDebug.elses35: 
+.FunDebug.elses34: 
+.FunDebug.elses33: 
+.FunDebug.elses32: 
+.FunDebug.elses31: 
+.FunDebug.elses27: 
+.FunDebug.elses26: 
+.FunDebug.elses25: 
+.FunDebug.elses24: 
+.FunDebug.elses23: 
+.continue.FunDebug.iter13: 
+jmp ..FunDebug.iter13
+.break.FunDebug.iter13: 
+mov ebx, 0
+mov eax, ebx
+jmp .FunDebug.return
+.FunDebug.return: 
+.FunDebug.retn: 
+add esp, 176
+mov esp, ebp
+pop ebp
+ret 
+ExitProcess: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.ExitProcess.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+SetConsoleTitle: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.SetConsoleTitle.return: 
+.SetConsoleTitle.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetStdHandle: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.GetStdHandle.return: 
+.GetStdHandle.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+SetConsoleTextAttribute: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.SetConsoleTextAttribute.return: 
+.SetConsoleTextAttribute.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetProcessHeap: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.GetProcessHeap.return: 
+.GetProcessHeap.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+HeapAlloc: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.HeapAlloc.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+HeapFree: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.HeapFree.return: 
+.HeapFree.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+VirtualAlloc: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.VirtualAlloc.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+VirtualFree: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.VirtualFree.return: 
+.VirtualFree.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+WriteConsoleW: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.WriteConsoleW.return: 
+.WriteConsoleW.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetModuleHandleW: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.GetModuleHandleW.return: 
+.GetModuleHandleW.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetTickCount: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.GetTickCount.return: 
+.GetTickCount.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Sleep: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.Sleep.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+ReadConsoleW: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.ReadConsoleW.return: 
+.ReadConsoleW.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+SetConsoleCursorPosition: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.SetConsoleCursorPosition.return: 
+.SetConsoleCursorPosition.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetSystemTime: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.GetSystemTime.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+QueryPerformanceFrequency: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.QueryPerformanceFrequency.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+QueryPerformanceCounter: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.QueryPerformanceCounter.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+CreateDirectoryW: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.CreateDirectoryW.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+CreateFileW: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.CreateFileW.return: 
+.CreateFileW.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+DeleteFileW: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.DeleteFileW.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetFileSize: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.GetFileSize.return: 
+.GetFileSize.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+ReadFile: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.ReadFile.return: 
+.ReadFile.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+WriteFile: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.WriteFile.return: 
+.WriteFile.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+CloseHandle: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.CloseHandle.return: 
+.CloseHandle.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetModuleFileNameW: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.GetModuleFileNameW.return: 
+.GetModuleFileNameW.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Directory.Create: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push 0
+mov ebx, [ebp+8]
+push ebx
+call CreateDirectoryW
+add esp, 8
+.Directory.Create.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetExePathString: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+push 520
+call malloc
+add esp, 4
+mov dword [ExePathString], eax
+push 260
+mov ebx, [ExePathString]
+push ebx
+push 0
+call GetModuleFileNameW
+add esp, 12
+mov dword[ebp-4],0
+mov dword [ebp-4], 260
+mov dword[ebp-8],0
+..GetExePathString.iter17: 
+dec dword [ebp-4]
+mov ebx, [ebp-4]
+mov ecx, [ExePathString]
+mov eax, [ebp-4]
+shl eax, 1
+add ecx, eax
+xor eax, eax
+mov ax, word [ecx]
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+cmp edi, 47
+je .GetExePathString.true1
+mov edi, [ebp-8]
+cmp edi, 92
+je .GetExePathString.true1
+jmp .GetExePathString.false117
+.GetExePathString.true1: 
+jmp .break.GetExePathString.iter17
+.GetExePathString.false117: 
+mov ecx, [ExePathString]
+mov eax, [ebp-4]
+shl eax, 1
+add ecx, eax
+mov word [ecx], 0
+.continue.GetExePathString.iter17: 
+jmp ..GetExePathString.iter17
+.break.GetExePathString.iter17: 
+.GetExePathString.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+File.Create: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov ebx, [ExePathString]
+cmp ebx, 0
+jne .File.Create.false118
+call GetExePathString
+add esp, 0
+.File.Create.false118: 
+mov dword[ebp-4],0
+mov ebx, [ExePathString]
+cmp ebx, 0
+je .File.Create.false119
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ExePathString]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-4], eax
+jmp .File.Create.elses38
+.File.Create.false119: 
+mov ebx, [ebp+12]
+mov dword [ebp-4], ebx
+.File.Create.elses38: 
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+push 0
+push 128
+push 1
+push 0
+push 2
+push 1073741824
+mov ebx, [ebp-4]
+push ebx
+call CreateFileW
+add esp, 28
+mov dword [ebp-16], eax
+mov edi, [ebp-16]
+mov dword [ebp-8], edi
+mov ebx, [ebp-4]
+mov ecx, [ebp+12]
+cmp ebx, ecx
+je .File.Create.false120
+mov ebx, [ebp+12]
+push ebx
+call mfree
+add esp, 4
+.File.Create.false120: 
+lea ebx, [ebp-8]
+mov esi, ebx
+jmp .File.Create.return
+.File.Create.return: 
+mov edi, [ebp+8]
+test edi, edi
+jz .File.Create.retn
+mov ecx, SIZE_FILESTREAM/4
+rep movsd
+.File.Create.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+File.Open: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov ebx, [ExePathString]
+cmp ebx, 0
+jne .File.Open.false121
+call GetExePathString
+add esp, 0
+.File.Open.false121: 
+mov dword[ebp-4],0
+mov ebx, [ExePathString]
+cmp ebx, 0
+je .File.Open.false122
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ExePathString]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-4], eax
+jmp .File.Open.elses39
+.File.Open.false122: 
+mov ebx, [ebp+12]
+mov dword [ebp-4], ebx
+.File.Open.elses39: 
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+push 0
+push 128
+push 3
+push 0
+push 3
+push 268435456
+mov ebx, [ebp-4]
+push ebx
+call CreateFileW
+add esp, 28
+mov dword [ebp-16], eax
+mov edi, [ebp-16]
+mov dword [ebp-8], edi
+mov ebx, [ebp-4]
+mov ecx, [ebp+12]
+cmp ebx, ecx
+je .File.Open.false123
+mov ebx, [ebp+12]
+push ebx
+call mfree
+add esp, 4
+.File.Open.false123: 
+lea ebx, [ebp-8]
+mov esi, ebx
+jmp .File.Open.return
+.File.Open.return: 
+mov edi, [ebp+8]
+test edi, edi
+jz .File.Open.retn
+mov ecx, SIZE_FILESTREAM/4
+rep movsd
+.File.Open.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+File.ReadAll: 
+ push ebp
+ mov ebp, esp
+ sub esp, 80
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+lea ebx, [ebp-4]
+push ebx
+mov esi, [ebp+8]
+mov edi, [esi + FileStream.handle]
+push edi
+call GetFileSize
+add esp, 8
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+mov esi, [ebp+8]
+mov dword [esi + FileStream.size], edi
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+mov edi, [ebp-8]
+push edi
+call malloc
+add esp, 4
+mov dword [ebp-16], eax
+push 0
+lea ebx, [ebp-12]
+push ebx
+mov edi, [ebp-8]
+push edi
+mov ebx, [ebp-16]
+push ebx
+mov esi, [ebp+8]
+mov edi, [esi + FileStream.handle]
+push edi
+call ReadFile
+add esp, 20
+mov dword[ebp-20],0
+mov edi, [ebp-12]
+push edi
+mov ebx, [ebp-16]
+push ebx
+call Int8ToString
+add esp, 8
+mov dword [ebp-20], eax
+mov ebx, [ebp-16]
+push ebx
+call mfree
+add esp, 4
+mov ebx, [ebp-20]
+mov eax, ebx
+jmp .File.ReadAll.return
+.File.ReadAll.return: 
+.File.ReadAll.retn: 
+add esp, 80
+mov esp, ebp
+pop ebp
+ret 
+File.ReadAllA: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+lea ebx, [ebp-4]
+push ebx
+mov esi, [ebp+8]
+mov edi, [esi + FileStream.handle]
+push edi
+call GetFileSize
+add esp, 8
+mov dword [ebp-8], eax
+mov edi, [ebp-8]
+mov esi, [ebp+8]
+mov dword [esi + FileStream.size], edi
+mov dword[ebp-12],0
+mov edi, [ebp-8]
+push edi
+call malloc
+add esp, 4
+mov dword [ebp-12], eax
+push 0
+push 0
+mov edi, [ebp-8]
+push edi
+mov ebx, [ebp-12]
+push ebx
+mov esi, [ebp+8]
+mov edi, [esi + FileStream.handle]
+push edi
+call ReadFile
+add esp, 20
+mov ebx, [ebp-12]
+mov eax, ebx
+jmp .File.ReadAllA.return
+.File.ReadAllA.return: 
+.File.ReadAllA.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+File.Close: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov edi, [esi + FileStream.handle]
+push edi
+call CloseHandle
+add esp, 4
+.File.Close.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+File.Delete: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+8]
+push ebx
+call DeleteFileW
+add esp, 4
+.File.Delete.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Directory.Delete: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.Directory.Delete.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+random: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov edi, [ebp+8]
+mov dword [ebp-4], edi
+mov dword[ebp-36],0
+lea ebx, [ebp-8]
+push ebx
+call GetSystemTime
+add esp, 4
+mov dword[ebp-40],0
+mov di, [ebp-8]
+shl di, 2
+mov dx, [ebp-36]
+sub di, dx
+mov ebx, [ebp+16]
+imul ebx, 3
+add di, bx
+mov dword [ebp-40], edi
+mov edi, [ebp-4]
+mov edx, [ebp-40]
+imul edi, edx
+call SumSystemTime
+add esp, 0
+add edi, eax
+call qsr.getTick
+add esp, 0
+mov ebx, 3
+imul eax, ebx
+sub edi, eax
+mov ebx, [ebp+16]
+imul ebx, 3
+add edi, ebx
+mov ebx, [ebp+12]
+mov ecx, ebx
+xor edx, edx
+mov eax, edi
+idiv ecx
+mov ebx, edx
+mov edi, ebx
+mov dword [ebp-4], edi
+mov eax, edi
+jmp .random.return
+.random.return: 
+.random.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+max: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+mov edx, [ebp+12]
+cmp edi, edx
+jle .max.false124
+mov edi, [ebp+8]
+mov eax, edi
+jmp .max.return
+.max.false124: 
+mov edi, [ebp+12]
+mov eax, edi
+jmp .max.return
+.max.return: 
+.max.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+min: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+mov edx, [ebp+12]
+cmp edi, edx
+jge .min.false125
+mov edi, [ebp+8]
+mov eax, edi
+jmp .min.return
+.min.false125: 
+mov edi, [ebp+12]
+mov eax, edi
+jmp .min.return
+.min.return: 
+.min.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr.len_string: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+push edi
+mov edi, [ebp+8]
+xor ebx, ebx
+.next_iter: 
+mov eax, ebx
+cmp byte [edi + eax], 0
+je .close
+inc ebx
+jmp .next_iter
+.close: 
+pop edi
+mov dword[ebp-4],0
+mov dword [ebp-4], ebx
+mov edi, [ebp-4]
+mov eax, edi
+jmp .qsr.len_string.return
+.qsr.len_string.return: 
+.qsr.len_string.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+qsr.int_to_str: 
+ push ebp
+ mov ebp, esp
+ sub esp, 128
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+mov eax, [ebp+8]
+cmp eax, 0
+jge .qsr.int_to_str.pass
+mov eax, [ebp+8]
+neg eax
+mov dword [ebp+8], eax
+mov dword [ebp-16], 1
+.qsr.int_to_str.pass: 
+mov edi, [ebp+8]
+mov dword [ebp-12], edi
+xor ebx, ebx
+..qsr.int_to_str.iter18: 
+push ebx
+mov edi, [ebp-12]
+cmp edi, 10
+jl .qsr.int_to_str.false126
+cdq 
+mov eax, [ebp-12]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-12], eax
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+.qsr.int_to_str.false126: 
+.continue.qsr.int_to_str.iter18: 
+pop ebx
+inc ebx
+cmp ebx, 20
+jne ..qsr.int_to_str.iter18
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+mov dword[ebp-20],0
+mov edi, [ebp+8]
+mov dword [ebp-12], edi
+mov dword[ebp-24],0
+mov edi, [ebp-8]
+mov edx, [ebp-16]
+add edi, edx
+mov ebx, 1
+add edi, ebx
+push edi
+call malloc
+add esp, 4
+mov dword [ebp-24], eax
+mov dword[ebp-28],0
+mov ebx, [ebp-24]
+mov dword [ebp-28], ebx
+mov edi, [ebp-16]
+cmp edi, 1
+jne .qsr.int_to_str.false127
+mov ebx, [ebp-28]
+mov ecx, 45
+mov dword [ebx], ecx
+add dword [ebp-28], 2
+.qsr.int_to_str.false127: 
+mov dword[ebp-32],0
+mov ecx, [ebp-8]
+mov ebx, [ebp-8]
+mov dword [ebp-32], 0
+cmp ebx, 0
+je .nop.qsr.int_to_str.iter19
+xor ebx, ebx
+..qsr.int_to_str.iter19: 
+push ebx
+mov ebx, [ebp-12]
+mov ecx, 10
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 48
+add ebx, ecx
+mov dword [ebp-20], ebx
+mov ebx, [ebp-28]
+mov edi, [ebp-20]
+mov dword [ebx], edi
+add dword [ebp-28], 2
+cdq 
+mov eax, [ebp-12]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-12], eax
+.continue.qsr.int_to_str.iter19: 
+pop ebx
+inc ebx
+mov dword [ebp-32], ebx
+cmp ebx, [ebp-8]
+jne ..qsr.int_to_str.iter19
+.nop.qsr.int_to_str.iter19: 
+mov ebx, [ebp-24]
+mov eax, ebx
+jmp .qsr.int_to_str.return
+.qsr.int_to_str.return: 
+.qsr.int_to_str.retn: 
+add esp, 128
+mov esp, ebp
+pop ebp
+ret 
+strcype: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov al, byte [ebp+8]
+cmp al, 0
+jne .c
+lea ebx, [str_const_66]
+mov eax, ebx
+jmp .strcype.return
+.c: 
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp-4]
+add ebx, 1
+push ebx
+call malloc
+add esp, 4
+mov dword [ebp-8], eax
+mov esi, [ebp+8]
+mov edi, [ebp-8]
+mov ecx, [ebp-4]
+rep movsb
+mov eax, [ebp-4]
+mov edi, [ebp-8]
+sub eax, 1
+mov byte[eax + edi], ')'
+inc eax
+mov byte[eax + edi], 0
+mov ebx, [ebp-8]
+mov eax, ebx
+jmp .strcype.return
+.strcype.return: 
+.strcype.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+concat: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-4], eax
+mov ebx, [ebp+16]
+push ebx
+mov ebx, [ebp-4]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+mov eax, ebx
+jmp .concat.return
+.concat.return: 
+.concat.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+concat1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 64
+mov al, byte [ebp+12]
+cmp al, 0
+jne .c
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .concat1.return
+.c: 
+mov al, byte [ebp+8]
+cmp al, 0
+jne .c2
+mov ebx, [ebp+12]
+mov eax, ebx
+jmp .concat1.return
+.c2: 
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+cmp edi, 0
+jne .concat1.false128
+mov ebx, [ebp+12]
+mov eax, ebx
+jmp .concat1.return
+.concat1.false128: 
+mov edi, [ebp-8]
+cmp edi, 0
+jne .concat1.false129
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .concat1.return
+.concat1.false129: 
+mov dword[ebp-12],0
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+add edi, edx
+mov dword [ebp-12], edi
+mov dword[ebp-16],0
+mov ebx, [ebp-12]
+add ebx, 1
+push ebx
+call malloc
+add esp, 4
+mov dword [ebp-16], eax
+mov esi, [ebp+8]
+mov edi, [ebp-16]
+mov ecx, [ebp-4]
+rep movsb
+mov edi, [ebp-16]
+mov ecx, [ebp-4]
+add edi, ecx
+mov esi, [ebp+12]
+mov ecx, [ebp-8]
+rep movsb
+mov eax, [ebp-12]
+mov edi, [ebp-16]
+mov byte[eax + edi], 0
+mov ebx, [ebp-16]
+mov eax, ebx
+jmp .concat1.return
+.concat1.return: 
+.concat1.retn: 
+add esp, 64
+mov esp, ebp
+pop ebp
+ret 
+strcopy: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp-4]
+add ebx, 1
+push ebx
+call malloc
+add esp, 4
+mov dword [ebp-8], eax
+mov esi, [ebp+8]
+mov edi, [ebp-8]
+mov ecx, [ebp-4]
+rep movsb
+mov ebx, [ebp-8]
+mov eax, ebx
+jmp .strcopy.return
+.strcopy.return: 
+.strcopy.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+strif: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+cmp edi, edx
+je .strif.false130
+mov ebx, 0
+mov eax, ebx
+jmp .strif.return
+jmp .strif.elses40
+.strif.false130: 
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+mov dword[ebp-12],0
+mov ecx, [ebp-4]
+mov ebx, [ebp-4]
+mov dword [ebp-12], 0
+cmp ebx, 0
+je .nop.strif.iter20
+xor ebx, ebx
+..strif.iter20: 
+push ebx
+mov eax, [ebp-12]
+mov dl, byte [esi + eax]
+cmp byte [edi + eax], dl
+jne .strif.closeFalse
+cmp byte [edi + eax], 0
+je .strif.close
+.continue.strif.iter20: 
+pop ebx
+inc ebx
+mov dword [ebp-12], ebx
+cmp ebx, [ebp-4]
+jne ..strif.iter20
+.nop.strif.iter20: 
+.strif.close: 
+mov ebx, 1
+mov eax, ebx
+jmp .strif.return
+.strif.closeFalse: 
+mov ebx, 0
+mov eax, ebx
+jmp .strif.return
+.strif.elses40: 
+.strif.return: 
+.strif.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+strof: 
+ push ebp
+ mov ebp, esp
+ sub esp, 64
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov edi, [ebp-4]
+mov edx, [ebp+12]
+sub edi, edx
+mov edx, [ebp+16]
+cmp edi, edx
+jge .strof.false131
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .strof.return
+.strof.false131: 
+mov edi, [ebp+16]
+cmp edi, 0
+jne .strof.false132
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .strof.return
+.strof.false132: 
+mov dword[ebp-8],0
+mov ebx, [ebp+16]
+add ebx, 1
+mov dword [ebp-8], ebx
+mov dword[ebp-12],0
+mov edi, [ebp-8]
+push edi
+call malloc
+add esp, 4
+mov dword [ebp-12], eax
+mov edi, [ebp+8]
+mov eax, [ebp+12]
+add edi, eax
+mov esi, [ebp-12]
+mov dword[ebp-16],0
+mov ecx, [ebp+16]
+mov ebx, [ebp+16]
+mov dword [ebp-16], 0
+cmp ebx, 0
+je .nop.strof.iter21
+xor ebx, ebx
+..strof.iter21: 
+push ebx
+mov eax, [ebp-16]
+mov dl, byte [eax + edi]
+mov byte [esi + eax], dl
+mov eax, [ebp+16]
+.continue.strof.iter21: 
+pop ebx
+inc ebx
+mov dword [ebp-16], ebx
+cmp ebx, [ebp+16]
+jne ..strof.iter21
+.nop.strof.iter21: 
+mov esi, [ebp-12]
+mov eax, [ebp+16]
+mov dl, 0
+mov byte [esi + eax], dl
+.strof.close: 
+mov ebx, [ebp-12]
+mov eax, ebx
+jmp .strof.return
+.strof.return: 
+.strof.retn: 
+add esp, 64
+mov esp, ebp
+pop ebp
+ret 
+replace: 
+ push ebp
+ mov ebp, esp
+ sub esp, 144
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-8], eax
+mov dword[ebp-12],0
+mov ebx, [ebp+16]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-12], eax
+mov dword[ebp-16],0
+mov dword[ebp-20],0
+mov dword [ebp-20], 0
+..replace.iter22: 
+mov dword[ebp-24],0
+mov edi, [ebp-8]
+push edi
+mov edi, [ebp-20]
+push edi
+mov ebx, [ebp+8]
+push ebx
+call strof
+add esp, 12
+mov dword [ebp-24], eax
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp-24]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .replace.false133
+inc dword [ebp-16]
+mov ebx, [ebp-16]
+.replace.false133: 
+mov ebx, [ebp-24]
+mov ecx, [ebp+8]
+cmp ebx, ecx
+je .replace.false134
+mov ebx, [ebp-24]
+push ebx
+call mfree
+add esp, 4
+.replace.false134: 
+inc dword [ebp-20]
+mov ebx, [ebp-20]
+.continue.replace.iter22: 
+mov edi, [ebp-20]
+mov edx, [ebp-4]
+cmp edi, edx
+je .replace.false135
+jmp ..replace.iter22
+.replace.false135: 
+mov dword[ebp-28],0
+mov edi, [ebp-8]
+mov edx, [ebp-16]
+imul edi, edx
+mov edx, [ebp-12]
+mov ecx, [ebp-16]
+imul edx, ecx
+sub edi, edx
+mov ebx, [ebp-4]
+sub ebx, edi
+mov dword [ebp-28], ebx
+mov dword[ebp-32],0
+mov ebx, [ebp-28]
+add ebx, 1
+push ebx
+call malloc
+add esp, 4
+mov dword [ebp-32], eax
+mov dword [ebp-20], 0
+..replace.iter23: 
+mov dword[ebp-36],0
+mov edi, [ebp-8]
+push edi
+mov edi, [ebp-20]
+push edi
+mov ebx, [ebp+8]
+push ebx
+call strof
+add esp, 12
+mov dword [ebp-36], eax
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp-36]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .replace.false136
+mov ebx, [ebp+16]
+push ebx
+mov ebx, [ebp-32]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-32], eax
+mov ebx, [ebp-8]
+sub ebx, 1
+add dword [ebp-20], ebx
+jmp .replace.elses41
+.replace.false136: 
+push 1
+mov edi, [ebp-20]
+push edi
+mov ebx, [ebp+8]
+push ebx
+call strof
+add esp, 12
+push eax
+mov ebx, [ebp-32]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-32], eax
+.replace.elses41: 
+inc dword [ebp-20]
+mov ebx, [ebp-20]
+.continue.replace.iter23: 
+mov edi, [ebp-20]
+mov edx, [ebp-4]
+cmp edi, edx
+je .replace.false137
+jmp ..replace.iter23
+.replace.false137: 
+mov ebx, [ebp-32]
+mov eax, ebx
+jmp .replace.return
+.replace.return: 
+.replace.retn: 
+add esp, 144
+mov esp, ebp
+pop ebp
+ret 
+qsr.clear: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+lea ebx, [ebp-4]
+mov dword [getConsoleHandle0], ebx
+getConsoleHandle 
+push 0
+mov edi, [ebp-4]
+push edi
+call SetConsoleCursorPosition
+add esp, 8
+mov dword[ebp-8],0
+mov ecx, [ebp+8]
+mov ebx, [ebp+8]
+mov dword [ebp-8], 0
+cmp ebx, 0
+je .nop.qsr.clear.iter24
+xor ebx, ebx
+..qsr.clear.iter24: 
+push ebx
+mov dword[ebp-12],0
+mov ecx, [ebp+12]
+mov dword [ebp-12], 0
+cmp ecx, 0
+je .nop.qsr.clear.iter25
+xor ecx, ecx
+..qsr.clear.iter25: 
+push ecx
+push str_const_18
+call qsr.p_printf
+add esp, 4
+.continue.qsr.clear.iter25: 
+pop ecx
+inc ecx
+mov dword [ebp-12], ecx
+cmp ecx, [ebp+12]
+jne ..qsr.clear.iter25
+.nop.qsr.clear.iter25: 
+lea ebx, [str_const_67]
+push str_const_67
+call qsr.p_printf
+add esp, 4
+.continue.qsr.clear.iter24: 
+pop ebx
+inc ebx
+mov dword [ebp-8], ebx
+cmp ebx, [ebp+8]
+jne ..qsr.clear.iter24
+.nop.qsr.clear.iter24: 
+push 0
+mov edi, [ebp-4]
+push edi
+call SetConsoleCursorPosition
+add esp, 8
+.qsr.clear.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+read_lineq: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+push 513
+call malloc
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+push 0
+lea ebx, [ebp-8]
+push ebx
+push 512
+mov ebx, [ebp-4]
+push ebx
+push -10
+call GetStdHandle
+add esp, 4
+push eax
+call ReadConsoleW
+add esp, 20
+mov ecx, [ebp-8]
+sub ecx, 1
+add ecx, [ebp-4]
+mov byte [ecx], 0
+mov ebx, [ebp-4]
+mov eax, ebx
+jmp .read_lineq.return
+.read_lineq.return: 
+.read_lineq.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+PLUSbyte: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+mov eax, ebx
+jmp .PLUSbyte.return
+.PLUSbyte.return: 
+.PLUSbyte.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+PLUSbyte8: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov edi, [ebp+8]
+push edi
+call qsr.int_to_str
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp-4]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-8], eax
+mov ebx, [ebp-4]
+push ebx
+call qsr.len_string
+add esp, 4
+cmp eax, 1
+je .PLUSbyte8.false138
+mov ebx, [ebp-4]
+push ebx
+call mfree
+add esp, 4
+.PLUSbyte8.false138: 
+mov ebx, [ebp-8]
+mov eax, ebx
+jmp .PLUSbyte8.return
+.PLUSbyte8.return: 
+.PLUSbyte8.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+PLUSbyte9: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov edi, [ebp+12]
+push edi
+call qsr.int_to_str
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp-4]
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call concat1
+add esp, 8
+mov dword [ebp-8], eax
+mov ebx, [ebp-4]
+push ebx
+call qsr.len_string
+add esp, 4
+cmp eax, 1
+jle .PLUSbyte9.false139
+mov ebx, [ebp-4]
+push ebx
+call mfree
+add esp, 4
+.PLUSbyte9.false139: 
+mov ebx, [ebp-8]
+mov eax, ebx
+jmp .PLUSbyte9.return
+.PLUSbyte9.return: 
+.PLUSbyte9.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+MINUSbyte: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov edi, [ebp-4]
+mov edx, [ebp+12]
+sub edi, edx
+push edi
+push 0
+mov ebx, [ebp+8]
+push ebx
+call strof
+add esp, 12
+mov dword [ebp-8], eax
+mov ebx, [ebp-8]
+mov eax, ebx
+jmp .MINUSbyte.return
+.MINUSbyte.return: 
+.MINUSbyte.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+MINUSbyte11: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+lea ebx, [str_const_68]
+push str_const_68
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call replace
+add esp, 12
+mov dword [ebp-4], eax
+mov ebx, [ebp-4]
+mov eax, ebx
+jmp .MINUSbyte11.return
+.MINUSbyte11.return: 
+.MINUSbyte11.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+DDIVbyte: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+cmp edi, edx
+jge .DDIVbyte.false140
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .DDIVbyte.return
+.DDIVbyte.false140: 
+mov dword[ebp-12],0
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+sub edi, edx
+push edi
+push 0
+mov ebx, [ebp+8]
+push ebx
+call strof
+add esp, 12
+mov dword [ebp-12], eax
+mov ebx, [ebp-12]
+mov eax, ebx
+jmp .DDIVbyte.return
+.DDIVbyte.return: 
+.DDIVbyte.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+DIVbyte: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+cmp edi, edx
+jge .DIVbyte.false141
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .DIVbyte.return
+.DIVbyte.false141: 
+mov dword[ebp-12],0
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+mov ebx, edx
+mov ecx, edi
+cdq
+idiv ebx
+mov ebx, ecx
+mov edi, ebx
+push edi
+push 0
+mov ebx, [ebp+8]
+push ebx
+call strof
+add esp, 12
+mov dword [ebp-12], eax
+mov ebx, [ebp-12]
+mov eax, ebx
+jmp .DIVbyte.return
+.DIVbyte.return: 
+.DIVbyte.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+ConvertStringToInt: 
+ push ebp
+ mov ebp, esp
+ sub esp, 64
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov ebx, [ebp+8]
+push ebx
+call qsr.len_string
+add esp, 4
+mov dword [ebp-12], eax
+mov dword[ebp-16],0
+mov ecx, [ebp-12]
+mov ebx, [ebp-12]
+mov dword [ebp-16], 0
+cmp ebx, 0
+je .nop.ConvertStringToInt.iter26
+xor ebx, ebx
+..ConvertStringToInt.iter26: 
+push ebx
+mov ebx, [ebp-8]
+imul ebx, 10
+mov dword [ebp-8], ebx
+push 1
+mov edi, [ebp-16]
+push edi
+mov ebx, [ebp+8]
+push ebx
+call strof
+add esp, 12
+mov dword [ebp-4], eax
+lea ebx, [str_const_69]
+push str_const_69
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false142
+mov edi, [ebp-8]
+.ConvertStringToInt.false142: 
+lea ebx, [str_const_70]
+push str_const_70
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false143
+add dword [ebp-8], 1
+.ConvertStringToInt.false143: 
+lea ebx, [str_const_71]
+push str_const_71
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false144
+add dword [ebp-8], 2
+.ConvertStringToInt.false144: 
+lea ebx, [str_const_72]
+push str_const_72
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false145
+add dword [ebp-8], 3
+.ConvertStringToInt.false145: 
+lea ebx, [str_const_73]
+push str_const_73
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false146
+add dword [ebp-8], 4
+.ConvertStringToInt.false146: 
+lea ebx, [str_const_74]
+push str_const_74
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false147
+add dword [ebp-8], 5
+.ConvertStringToInt.false147: 
+lea ebx, [str_const_75]
+push str_const_75
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false148
+add dword [ebp-8], 6
+.ConvertStringToInt.false148: 
+lea ebx, [str_const_76]
+push str_const_76
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false149
+add dword [ebp-8], 7
+.ConvertStringToInt.false149: 
+lea ebx, [str_const_77]
+push str_const_77
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false150
+add dword [ebp-8], 8
+.ConvertStringToInt.false150: 
+lea ebx, [str_const_78]
+push str_const_78
+mov ebx, [ebp-4]
+push ebx
+call strif
+add esp, 8
+cmp eax, 1
+jne .ConvertStringToInt.false151
+add dword [ebp-8], 9
+.ConvertStringToInt.false151: 
+mov ebx, [ebp-4]
+push ebx
+call mfree
+add esp, 4
+.continue.ConvertStringToInt.iter26: 
+pop ebx
+inc ebx
+mov dword [ebp-16], ebx
+cmp ebx, [ebp-12]
+jne ..ConvertStringToInt.iter26
+.nop.ConvertStringToInt.iter26: 
+mov edi, [ebp-8]
+mov eax, edi
+jmp .ConvertStringToInt.return
+.ConvertStringToInt.return: 
+.ConvertStringToInt.retn: 
+add esp, 64
+mov esp, ebp
+pop ebp
+ret 
+Int8ToString: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov ebx, [ebp+12]
+shl ebx, 1
+mov ecx, 2
+add ebx, ecx
+push ebx
+call malloc
+add esp, 4
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ecx, [ebp+12]
+mov ebx, [ebp+12]
+mov dword [ebp-8], 0
+cmp ebx, 0
+je .nop.Int8ToString.iter27
+xor ebx, ebx
+..Int8ToString.iter27: 
+push ebx
+mov ebx, [ebp-8]
+shl ebx, 1
+imul ebx, 1
+mov ecx, [ebp-4]
+add ecx, ebx
+mov ecx, ecx
+push ecx
+mov edi, [ebp-8]
+imul edi, 1
+mov ebx, [ebp+8]
+add edi, ebx
+mov dl, byte [edi]
+pop ecx
+mov byte [ecx], dl
+.continue.Int8ToString.iter27: 
+pop ebx
+inc ebx
+mov dword [ebp-8], ebx
+cmp ebx, [ebp+12]
+jne ..Int8ToString.iter27
+.nop.Int8ToString.iter27: 
+mov ebx, [ebp-4]
+mov eax, ebx
+jmp .Int8ToString.return
+.Int8ToString.return: 
+.Int8ToString.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+SumSystemTime: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-32],0
+lea ebx, [ebp-4]
+push ebx
+call GetSystemTime
+add esp, 4
+mov dword[ebp-36],0
+mov di, [ebp-4]
+mov dx, [ebp-8]
+add di, dx
+mov dx, [ebp-12]
+add di, dx
+mov dx, [ebp-16]
+add di, dx
+mov dx, [ebp-20]
+add di, dx
+mov dx, [ebp-24]
+add di, dx
+mov dx, [ebp-28]
+add di, dx
+mov dx, [ebp-32]
+add di, dx
+mov dword [ebp-36], edi
+mov edi, [ebp-36]
+mov eax, edi
+jmp .SumSystemTime.return
+.SumSystemTime.return: 
+.SumSystemTime.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+PrintSystemTime: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dword[ebp-32],0
+lea ebx, [ebp-4]
+push ebx
+call GetSystemTime
+add esp, 4
+Console.endl 
+lea ebx, [str_const_79]
+push str_const_79
+call printq_string
+add esp, 4
+mov di, [ebp-4]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_80]
+push str_const_80
+call printq_string
+add esp, 4
+mov di, [ebp-8]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_81]
+push str_const_81
+call printq_string
+add esp, 4
+mov di, [ebp-12]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_82]
+push str_const_82
+call printq_string
+add esp, 4
+mov di, [ebp-16]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_83]
+push str_const_83
+call printq_string
+add esp, 4
+mov di, [ebp-20]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_84]
+push str_const_84
+call printq_string
+add esp, 4
+mov di, [ebp-24]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_85]
+push str_const_85
+call printq_string
+add esp, 4
+mov di, [ebp-28]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_86]
+push str_const_86
+call printq_string
+add esp, 4
+mov di, [ebp-32]
+movzx ebx, di
+push ebx
+call printq_int32
+add esp, 4
+Console.endl 
+.PrintSystemTime.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+print: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+8]
+push ebx
+call printq_string
+add esp, 4
+.print.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+print1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+push edi
+call printq_int32
+add esp, 4
+.print1.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+print2: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+push edi
+call printq_float
+add esp, 4
+.print2.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+print3: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dl, [ebp+8]
+movzx ebx, dl
+push ebx
+call printq_byte
+add esp, 4
+.print3.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+printm: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+8]
+push ebx
+call qsr.p_printf
+add esp, 4
+mov ebx, [ebp+8]
+push ebx
+call mfree
+add esp, 4
+.printm.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr.PoolPrint: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+lea ebx, [str_const_87]
+push str_const_87
+call printq_string
+add esp, 4
+mov edi, [qsr.Pool.PoolPtr]
+push edi
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_88]
+push str_const_88
+call printq_string
+add esp, 4
+mov edi, [qsr.Pool.PoolTotalSize]
+push edi
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_89]
+push str_const_89
+call printq_string
+add esp, 4
+mov edi, [qsr.Pool.PoolMaxSize]
+push edi
+call printq_int32
+add esp, 4
+Console.endl 
+lea ebx, [str_const_90]
+push str_const_90
+call printq_string
+add esp, 4
+mov edi, [qsr.Pool.PoolItemCount]
+push edi
+call printq_int32
+add esp, 4
+Console.endl 
+.qsr.PoolPrint.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr_len_string: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push edi
+xor ebx, ebx
+.next_iter: 
+mov eax, ebx
+shl eax, 1
+cmp word [edi + eax], 0
+je .close
+inc ebx
+jmp .next_iter
+.close: 
+pop edi
+.qsr_len_string.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr_uint_to_str: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push ebx
+push ecx
+push edx
+mov edi, [qsr.Console.ConsoleBuffer]
+add edi, 44
+mov word [edi], 0
+sub edi, 2
+mov ebx, 10
+test eax, eax
+jnz .convert
+mov word [edi], '0'
+jmp .done
+.convert: 
+xor edx, edx
+div ebx
+add dl, '0'
+mov byte [edi], dl
+mov byte [edi+1], 0
+sub edi, 2
+test eax, eax
+jnz .convert
+.done: 
+add edi, 2
+pop edx
+pop ecx
+pop ebx
+.qsr_uint_to_str.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr.p_printf: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push ebx
+mov edi, [ebp+8]
+call qsr_len_string
+push 0
+push dword [qsr.Console.ConsoleBuffer]
+push ebx
+push edi
+push dword [qsr.Console.ConsoleHandle]
+call WriteConsoleW
+pop ebx
+.qsr.p_printf.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr.printva: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push ebx
+push eax
+mov eax, [ebp+8]
+call qsr_uint_to_str
+call qsr_len_string
+push 0
+push dword [qsr.Console.ConsoleBuffer]
+push ebx
+push edi
+push dword [qsr.Console.ConsoleHandle]
+call WriteConsoleW
+pop eax
+pop ebx
+.qsr.printva.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr.getTick: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+call GetTickCount
+add esp, 0
+mov dword [ebp-4], eax
+mov edi, [ebp-4]
+mov eax, edi
+jmp .qsr.getTick.return
+.qsr.getTick.return: 
+.qsr.getTick.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+malloc: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov ebx, [ebp+8]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 8
+add ebx, ecx
+add dword [ebp+8], ebx
+mov dword[ebp-4],0
+mov ebx, [firstPoolHeader]
+mov dword [ebp-4], ebx
+mov edi, [qsr.Pool.PoolMaxSize]
+mov edx, [qsr.Pool.PoolTotalSize]
+sub edi, edx
+mov edx, [ebp+8]
+cmp edi, edx
+jge .malloc.false152
+mov ebx, 0
+mov eax, ebx
+jmp .malloc.return
+.malloc.false152: 
+mov dword[ebp-8],0
+mov ecx, [qsr.Pool.PoolItemCount]
+mov ebx, [qsr.Pool.PoolItemCount]
+mov dword [ebp-8], 0
+cmp ebx, 0
+je .nop.malloc.iter28
+xor ebx, ebx
+..malloc.iter28: 
+push ebx
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov edx, [ebp+8]
+cmp edi, edx
+jne .malloc.false153
+pop eax
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov esi, [ebp-4]
+mov esi, [esi + PoolHeader.back]
+mov dword [esi + PoolHeader.next], ebx
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.back]
+mov esi, [ebp-4]
+mov esi, [esi + PoolHeader.next]
+mov dword [esi + PoolHeader.back], ebx
+mov edx, [ebp-4]
+lea ebx, [edx + PoolHeader.next]
+mov dword [ebx], 0
+lea ebx, [edx + PoolHeader.back]
+mov dword [ebx], 0
+inc dword [qsr.Pool.PoolItemCount]
+mov ebx, [qsr.Pool.PoolItemCount]
+dec dword [qsr.Pool.PoolFreeBlocks]
+mov ebx, [qsr.Pool.PoolFreeBlocks]
+mov edi, [ebp+8]
+add dword [qsr.Pool.PoolTotalSize], edi
+mov ebx, [ebp-4]
+add ebx, 4
+mov eax, ebx
+jmp .malloc.return
+.malloc.false153: 
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov edx, [ebp+8]
+cmp edi, edx
+jle .malloc.false154
+pop eax
+mov dword[ebp-12],0
+mov ebx, [ebp-4]
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+add ebx, edi
+mov ecx, [ebp+8]
+sub ebx, ecx
+mov dword [ebp-12], ebx
+mov edi, [ebp+8]
+mov esi, [ebp-12]
+mov dword [esi + PoolHeader.size], edi
+mov edi, [ebp+8]
+mov esi, [ebp-4]
+sub dword [esi + PoolHeader.size], edi
+inc dword [qsr.Pool.PoolItemCount]
+mov ebx, [qsr.Pool.PoolItemCount]
+mov edi, [ebp+8]
+add dword [qsr.Pool.PoolTotalSize], edi
+mov ebx, [ebp-12]
+add ebx, 4
+mov eax, ebx
+jmp .malloc.return
+.malloc.false154: 
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+cmp ebx, 0
+jne .malloc.false155
+jmp .break.malloc.iter28
+.malloc.false155: 
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov dword [ebp-4], ebx
+.continue.malloc.iter28: 
+pop ebx
+inc ebx
+mov dword [ebp-8], ebx
+cmp ebx, [qsr.Pool.PoolItemCount]
+jne ..malloc.iter28
+jmp .nop.malloc.iter28
+.break.malloc.iter28: 
+pop ebx
+.nop.malloc.iter28: 
+lea ebx, [str_const_91]
+push str_const_91
+call printq_string
+add esp, 4
+mov ebx, 0
+mov eax, ebx
+jmp .malloc.return
+.malloc.return: 
+.malloc.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+mfree: 
+ push ebp
+ mov ebp, esp
+ sub esp, 96
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+sub ebx, 4
+mov dword [ebp-4], ebx
+mov dword[ebp-8],0
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov dword [ebp-8], edi
+mov dword[ebp-12],0
+mov ebx, [firstPoolHeader]
+mov dword [ebp-12], ebx
+mov dword[ebp-16],0
+mov dword[ebp-20],0
+mov dword[ebp-24],0
+mov ecx, [qsr.Pool.PoolFreeBlocks]
+mov ebx, [qsr.Pool.PoolFreeBlocks]
+mov dword [ebp-24], 0
+cmp ebx, 0
+je .nop.mfree.iter29
+xor ebx, ebx
+..mfree.iter29: 
+push ebx
+mov ebx, [ebp-12]
+mov ecx, [ebp-4]
+cmp ebx, ecx
+jle .mfree.false156
+mov ebx, [ebp-12]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.next], ebx
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.back]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.back], ebx
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.back]
+cmp ebx, 0
+je .mfree.false157
+mov ebx, [ebp-4]
+mov esi, [ebp-12]
+mov esi, [esi + PoolHeader.back]
+mov dword [esi + PoolHeader.next], ebx
+.mfree.false157: 
+mov ebx, [ebp-4]
+mov esi, [ebp-12]
+mov dword [esi + PoolHeader.back], ebx
+mov dword [ebp-20], 1
+jmp .break.mfree.iter29
+.mfree.false156: 
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.next]
+cmp ebx, 0
+jne .mfree.false158
+jmp .break.mfree.iter29
+.mfree.false158: 
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.next]
+mov dword [ebp-12], ebx
+.continue.mfree.iter29: 
+pop ebx
+inc ebx
+mov dword [ebp-24], ebx
+cmp ebx, [qsr.Pool.PoolFreeBlocks]
+jne ..mfree.iter29
+jmp .nop.mfree.iter29
+.break.mfree.iter29: 
+pop ebx
+.nop.mfree.iter29: 
+mov edi, [ebp-20]
+cmp edi, 0
+jne .mfree.false159
+mov ebx, [lastPoolHeader]
+mov dword [ebp-12], ebx
+mov ebx, [ebp-4]
+mov esi, [ebp-12]
+mov dword [esi + PoolHeader.next], ebx
+mov ebx, [ebp-12]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.back], ebx
+mov ebx, [ebp-4]
+mov dword [lastPoolHeader], ebx
+.mfree.false159: 
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.back]
+mov dword [ebp-16], ebx
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov dword [ebp-12], ebx
+mov ebx, [ebp-16]
+cmp ebx, 0
+je .mfree.false160
+mov ebx, [ebp-4]
+mov esi, [ebp-16]
+mov edi, [esi + PoolHeader.size]
+sub ebx, edi
+mov ecx, [ebp-4]
+cmp ebx, ecx
+jne .mfree.false160
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov esi, [ebp-16]
+add dword [esi + PoolHeader.size], edi
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov esi, [ebp-16]
+mov dword [esi + PoolHeader.next], ebx
+mov edx, [ebp-4]
+lea ebx, [edx + PoolHeader.size]
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+mov ebx, [ebp-16]
+mov dword [ebp-4], ebx
+dec dword [qsr.Pool.PoolFreeBlocks]
+mov ebx, [qsr.Pool.PoolFreeBlocks]
+.mfree.false160: 
+mov ebx, [ebp-12]
+cmp ebx, 0
+je .mfree.false161
+mov ebx, [ebp-12]
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+sub ebx, edi
+mov ecx, [ebp-4]
+cmp ebx, ecx
+jne .mfree.false161
+mov esi, [ebp-12]
+mov edi, [esi + PoolHeader.size]
+mov esi, [ebp-4]
+add dword [esi + PoolHeader.size], edi
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.next]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.next], ebx
+mov edx, [ebp-12]
+lea ebx, [edx + PoolHeader.size]
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+dec dword [qsr.Pool.PoolFreeBlocks]
+mov ebx, [qsr.Pool.PoolFreeBlocks]
+.mfree.false161: 
+inc dword [qsr.Pool.PoolFreeBlocks]
+mov ebx, [qsr.Pool.PoolFreeBlocks]
+dec dword [qsr.Pool.PoolItemCount]
+mov ebx, [qsr.Pool.PoolItemCount]
+mov edi, [ebp-8]
+sub dword [qsr.Pool.PoolTotalSize], edi
+.mfree.retn: 
+add esp, 96
+mov esp, ebp
+pop ebp
+ret 
+mcopy: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov edi, [ebp+12]
+mov ecx, [ebp+16]
+shr ecx, 2
+rep movsd
+.mcopy.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr.exit: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov eax, [ebp+8]
+call ExitProcess
+.qsr.exit.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+qsr.SetPool: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov edi, [ebp+12]
+mov edx, [ebp+8]
+sub edi, edx
+mov dword [ebp-4], edi
+mov eax, [ebp+8]
+mov dword [qsr.Pool.PoolPtr], eax
+mov ecx, [ebp-4]
+mov dword [qsr.Pool.PoolMaxSize], ecx
+mov dword [qsr.Pool.PoolEnd], eax
+mov dword [eax], ecx
+mov dword [firstPoolHeader], eax
+mov dword [lastPoolHeader], eax
+inc dword [qsr.Pool.PoolItemCount]
+inc dword [qsr.Pool.PoolFreeBlocks]
+.qsr.SetPool.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+qsr.init: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+qsr.GetConsoleHandle 
+qsr.GetHeapHandle 
+mov ebx, [ebp+8]
+mov dword [qsr.AllocPool0], ebx
+qsr.AllocPool 
+lea eax, [char_buffer]
+mov dword [qsr.Console.ConsoleCharBuffer], eax
+mov dword [qsr.Console.ConsoleBuffer], eax
+.qsr.init.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+main: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+call vgavideoInit
+add esp, 0
+call vgaclear
+add esp, 0
+lea ebx, [str_const_92]
+push str_const_92
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_93]
+push str_const_93
+call vga_putsl
+add esp, 4
+call pci_keyboardInit
+add esp, 0
+call idt_ripRemap
+add esp, 0
+lea ebx, [str_const_94]
+push str_const_94
+call vga_putsl
+add esp, 4
+call idt_init
+add esp, 0
+lea ebx, [str_const_95]
+push str_const_95
+call vga_putsl
+add esp, 4
+call idt_start
+add esp, 0
+lea ebx, [str_const_96]
+push str_const_96
+call vga_putsl
+add esp, 4
+push 6291456
+push 4194304
+call qsr.SetPool
+add esp, 8
+lea ebx, [str_const_97]
+push str_const_97
+call vga_putsl
+add esp, 4
+lea ebx, [str_const_98]
+push str_const_98
+call vga_putsl
+add esp, 4
+mov dword[ebp-4],0
+mov dword [ebp-4], 1111
+mov dword[ebp-8],0
+mov dword [ebp-8], 1111
+mov ebx, 4
+mov ecx, 8
+or ebx, ecx
+push ebx
+lea ebx, [str_const_99]
+push str_const_99
+call vga_putsc
+add esp, 8
+mov ebx, 4
+mov ecx, 1
+or ebx, ecx
+mov ecx, 8
+or ebx, ecx
+push ebx
+lea ebx, [str_const_100]
+push str_const_100
+call vga_putsc
+add esp, 8
+lea ebx, [str_const_101]
+push str_const_101
+call vga_puts
+add esp, 4
+call vga_newLine
+add esp, 0
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+cmp edi, edx
+je .main.false162
+..main.iter30: 
+.continue.main.iter30: 
+jmp ..main.iter30
+.main.false162: 
+..main.iter31: 
+push 70
+call IsKeyDown
+add esp, 4
+cmp al, 0
+je .main.false163
+lea ebx, [str_const_102]
+push str_const_102
+call vga_putsl
+add esp, 4
+.main.false163: 
+push 72
+call IsKeyUp
+add esp, 4
+cmp al, 0
+je .main.false164
+lea ebx, [str_const_103]
+push str_const_103
+call vga_putsl
+add esp, 4
+.main.false164: 
+push 71
+call IsKeyPress
+add esp, 4
+cmp al, 0
+je .main.false165
+lea ebx, [str_const_104]
+push str_const_104
+call vga_putsl
+add esp, 4
+.main.false165: 
+push 13
+call IsKeyDown
+add esp, 4
+cmp al, 0
+je .main.false166
+lea ebx, [str_const_105]
+push str_const_105
+call vga_putsl
+add esp, 4
+.main.false166: 
+push 104
+call IsKeyDown
+add esp, 4
+cmp al, 0
+je .main.false167
+lea ebx, [str_const_106]
+push str_const_106
+call vga_putsl
+add esp, 4
+.main.false167: 
+push 39
+call IsKeyDown
+add esp, 4
+cmp al, 0
+je .main.false168
+lea ebx, [str_const_107]
+push str_const_107
+call vga_putsl
+add esp, 4
+.main.false168: 
+push 40
+call IsKeyDown
+add esp, 4
+cmp al, 0
+je .main.false169
+lea ebx, [str_const_108]
+push str_const_108
+call vga_putsl
+add esp, 4
+.main.false169: 
+push 38
+call IsKeyDown
+add esp, 4
+cmp al, 0
+je .main.false170
+lea ebx, [str_const_109]
+push str_const_109
+call vga_putsl
+add esp, 4
+.main.false170: 
+call extraShellNextCommand
+add esp, 0
+.continue.main.iter31: 
+jmp ..main.iter31
+.main.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+next_Random: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov edi, [ebp+8]
+mov dword [ebp-4], edi
+mov dword[ebp-36],0
+lea ebx, [ebp-8]
+push ebx
+call GetSystemTime
+add esp, 4
+mov dword[ebp-40],0
+mov di, [ebp-8]
+shl di, 2
+mov dx, [ebp-36]
+sub di, dx
+mov esi, [ebp+16]
+mov ebx, [esi + Random.n]
+imul ebx, 3
+add di, bx
+mov dword [ebp-40], edi
+mov edi, [ebp-4]
+mov edx, [ebp-40]
+imul edi, edx
+call SumSystemTime
+add esp, 0
+add edi, eax
+call qsr.getTick
+add esp, 0
+mov ebx, 3
+imul eax, ebx
+sub edi, eax
+mov esi, [ebp+16]
+mov ebx, [esi + Random.n]
+imul ebx, 3
+add edi, ebx
+mov edx, [ebp+12]
+mov ecx, [ebp+8]
+sub edx, ecx
+mov ebx, edx
+xor edx, edx
+mov eax, edi
+idiv ebx
+mov ebx, edx
+mov edi, ebx
+mov dword [ebp-4], edi
+mov esi, [ebp+16]
+add dword [esi + Random.n], 1
+mov edi, [ebp-4]
+mov eax, edi
+jmp .next_Random.return
+.next_Random.return: 
+.next_Random.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+Start_StopWatcher: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+call qsr.getTick
+add esp, 0
+mov esi, [ebp+8]
+mov dword [esi + StopWatcher.Milliseconds], eax
+.Start_StopWatcher.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Stop_StopWatcher: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+call qsr.getTick
+add esp, 0
+sub eax, ebx
+mov esi, [ebp+8]
+mov dword [esi + StopWatcher.Total], eax
+.Stop_StopWatcher.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Start_Timer: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.Start_Timer.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Update_Timer: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.Update_Timer.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Stop_Timer: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+.Stop_Timer.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+Start_NanoWatcher: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov dword [esi + NanoWatcher._mul.LowPart], 1000000000
+mov esi, [ebp+8]
+lea ebx, [esi + NanoWatcher.frequency]
+push ebx
+call QueryPerformanceFrequency
+add esp, 4
+mov esi, [ebp+8]
+lea ebx, [esi + NanoWatcher._start]
+push ebx
+call QueryPerformanceCounter
+add esp, 4
+.Start_NanoWatcher.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+GetFrame_NanoWatcher: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov esi, [ebp+8]
+lea ebx, [esi + NanoWatcher._end]
+push ebx
+call QueryPerformanceCounter
+add esp, 4
+mov dword[ebp-8],0
+mov ecx, [ebp+8]
+mov eax, dword [ecx +  QuadPart.LowPart]
+mov edx, dword [ecx +  QuadPart.HighPart]
+cvtsi2sd xmm0, eax
+cvtsi2sd xmm1, edx
+movsd xmm2, qword [ebp-8]
+mulsd xmm1, xmm2
+addsd xmm0, xmm1
+add ecx, 8
+mov eax, dword [ecx +  QuadPart.LowPart]
+mov edx, dword [ecx +  QuadPart.HighPart]
+cvtsi2sd xmm1, eax
+cvtsi2sd xmm2, edx
+movsd xmm3, qword [ebp-8]
+mulsd xmm2, xmm3
+addsd xmm1, xmm2
+subsd xmm1, xmm0
+add ecx, 8
+mov eax, dword [ecx +  QuadPart.LowPart]
+mov edx, dword [ecx +  QuadPart.HighPart]
+cvtsi2sd xmm0, eax
+cvtsi2sd xmm2, edx
+movsd xmm3, qword [ebp-8]
+mulsd xmm2, xmm3
+addsd xmm0, xmm2
+mulsd xmm1, xmm0
+add ecx, 8
+mov eax, dword [ecx +  QuadPart.LowPart]
+mov edx, dword [ecx +  QuadPart.HighPart]
+cvtsi2sd xmm0, eax
+cvtsi2sd xmm2, edx
+movsd xmm3, qword [ebp-8]
+mulsd xmm2, xmm3
+addsd xmm0, xmm2
+divsd xmm1, xmm0
+cvtsd2ss xmm1, xmm1
+movss dword [ebp-4], xmm1
+mov esi, [ebp+8]
+lea ebx, [esi + NanoWatcher.frequency]
+push ebx
+call QueryPerformanceFrequency
+add esp, 4
+mov esi, [ebp+8]
+lea ebx, [esi + NanoWatcher._start]
+push ebx
+call QueryPerformanceCounter
+add esp, 4
+mov edi, [ebp-4]
+mov eax, edi
+jmp .GetFrame_NanoWatcher.return
+.GetFrame_NanoWatcher.return: 
+.GetFrame_NanoWatcher.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+Stop_NanoWatcher: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov esi, [ebp+8]
+lea ebx, [esi + NanoWatcher._end]
+push ebx
+call QueryPerformanceCounter
+add esp, 4
+mov dword[ebp-8],0
+mov ecx, [ebp+8]
+mov eax, dword [ecx + QuadPart.LowPart]
+mov edx, dword [ecx + QuadPart.HighPart]
+cvtsi2sd xmm0, eax
+cvtsi2sd xmm1, edx
+movsd xmm2, qword [ebp-8]
+mulsd xmm1, xmm2
+addsd xmm0, xmm1
+add ecx, 8
+mov eax, dword [ecx + QuadPart.LowPart]
+mov edx, dword [ecx + QuadPart.HighPart]
+cvtsi2sd xmm1, eax
+cvtsi2sd xmm2, edx
+movsd xmm3, qword [ebp-8]
+mulsd xmm2, xmm3
+addsd xmm1, xmm2
+subsd xmm1, xmm0
+add ecx, 8
+mov eax, dword [ecx + QuadPart.LowPart]
+mov edx, dword [ecx + QuadPart.HighPart]
+cvtsi2sd xmm0, eax
+cvtsi2sd xmm2, edx
+movsd xmm3, qword [ebp-8]
+mulsd xmm2, xmm3
+addsd xmm0, xmm2
+mulsd xmm1, xmm0
+add ecx, 8
+mov eax, dword [ecx + QuadPart.LowPart]
+mov edx, dword [ecx + QuadPart.HighPart]
+cvtsi2sd xmm0, eax
+cvtsi2sd xmm2, edx
+movsd xmm3, qword [ebp-8]
+mulsd xmm2, xmm3
+addsd xmm0, xmm2
+divsd xmm1, xmm0
+cvtsd2ss xmm1, xmm1
+movss dword [ebp-4], xmm1
+mov edi, [ebp-4]
+mov eax, edi
+jmp .Stop_NanoWatcher.return
+.Stop_NanoWatcher.return: 
+.Stop_NanoWatcher.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+init_HeapFiber: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+mov dword [esi + HeapFiber.size], edi
+mov edi, [ebp+8]
+push edi
+call malloc
+add esp, 4
+mov esi, [ebp+12]
+mov dword [esi + HeapFiber.heapPtr], eax
+mov esi, [ebp+12]
+mov edi, [esi + HeapFiber.heapPtr]
+mov esi, [ebp+12]
+mov dword [esi + HeapFiber.endPtr], edi
+.init_HeapFiber.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+alloc_HeapFiber: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov esi, [ebp+12]
+mov edi, [esi + HeapFiber.size]
+mov esi, [ebp+12]
+mov edx, [esi + HeapFiber.totalSize]
+sub edi, edx
+mov edx, [ebp+8]
+cmp edi, edx
+jge .alloc_HeapFiber.false171
+mov ebx, 0
+mov eax, ebx
+jmp .alloc_HeapFiber.return
+.alloc_HeapFiber.false171: 
+mov dword[ebp-4],0
+mov esi, [ebp+12]
+mov edi, [esi + HeapFiber.endPtr]
+mov dword [ebp-4], edi
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+add dword [esi + HeapFiber.endPtr], edi
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+add dword [esi + HeapFiber.totalSize], edi
+mov edi, [ebp-4]
+mov eax, edi
+jmp .alloc_HeapFiber.return
+.alloc_HeapFiber.return: 
+.alloc_HeapFiber.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+falloc_HeapFiber: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov esi, [ebp+12]
+mov edi, [esi + HeapFiber.endPtr]
+mov dword [ebp-4], edi
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+add dword [esi + HeapFiber.endPtr], edi
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+add dword [esi + HeapFiber.totalSize], edi
+mov edi, [ebp-4]
+mov eax, edi
+jmp .falloc_HeapFiber.return
+.falloc_HeapFiber.return: 
+.falloc_HeapFiber.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+free_HeapFiber: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov edi, [esi + HeapFiber.heapPtr]
+push edi
+call mfree
+add esp, 4
+.free_HeapFiber.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+init_Heap: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov esi, [ebp+16]
+mov dword [esi + Heap.items], 1
+mov edi, [ebp+8]
+mov esi, [ebp+16]
+mov dword [esi + Heap.maxSize], edi
+mov edi, [ebp+8]
+push edi
+call dword [ebp+12]
+mov esi, [ebp+16]
+mov dword [esi + Heap.poolPtr], eax
+mov dword[ebp-4],0
+mov esi, [ebp+16]
+mov edi, [esi + Heap.poolPtr]
+mov dword [ebp-4], edi
+mov edi, [ebp+8]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.size], edi
+mov ebx, [ebp-4]
+mov esi, [ebp+16]
+mov dword [esi + Heap.first], ebx
+.init_Heap.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+destroy_Heap: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov edi, [esi + Heap.poolPtr]
+push edi
+call mfree
+add esp, 4
+.destroy_Heap.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+malloc_Heap: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov ebx, [ebp+8]
+mov ecx, 4
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 8
+add ebx, ecx
+add dword [ebp+8], ebx
+mov dword[ebp-4],0
+mov esi, [ebp+12]
+mov ebx, [esi + Heap.first]
+mov dword [ebp-4], ebx
+mov esi, [ebp+12]
+mov edi, [esi + Heap.maxSize]
+mov esi, [ebp+12]
+mov edx, [esi + Heap.totalSize]
+sub edi, edx
+mov edx, [ebp+8]
+cmp edi, edx
+jge .malloc_Heap.false172
+mov ebx, 0
+mov eax, ebx
+jmp .malloc_Heap.return
+.malloc_Heap.false172: 
+mov dword[ebp-8],0
+mov esi, [ebp+12]
+mov ecx, [esi + Heap.items]
+mov esi, [ebp+12]
+mov ebx, [esi + Heap.items]
+mov dword [ebp-8], 0
+cmp ebx, 0
+je .nop.malloc_Heap.iter32
+xor ebx, ebx
+..malloc_Heap.iter32: 
+push ebx
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov edx, [ebp+8]
+cmp edi, edx
+jne .malloc_Heap.false173
+pop eax
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov esi, [ebp-4]
+mov esi, [esi + PoolHeader.back]
+mov dword [esi + PoolHeader.next], ebx
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.back]
+mov esi, [ebp-4]
+mov esi, [esi + PoolHeader.next]
+mov dword [esi + PoolHeader.back], ebx
+mov edx, [ebp-4]
+lea ebx, [edx + PoolHeader.next]
+mov dword [ebx], 0
+lea ebx, [edx + PoolHeader.back]
+mov dword [ebx], 0
+mov esi, [ebp+12]
+inc dword [esi + Heap.items]
+mov esi, [ebp+12]
+mov ebx, [esi + Heap.items]
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+add dword [esi + Heap.totalSize], edi
+mov ebx, [ebp-4]
+add ebx, 4
+mov eax, ebx
+jmp .malloc_Heap.return
+.malloc_Heap.false173: 
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov edx, [ebp+8]
+cmp edi, edx
+jle .malloc_Heap.false174
+pop eax
+mov dword[ebp-12],0
+mov ebx, [ebp-4]
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+add ebx, edi
+mov ecx, [ebp+8]
+sub ebx, ecx
+mov dword [ebp-12], ebx
+mov edi, [ebp+8]
+mov esi, [ebp-12]
+mov dword [esi + PoolHeader.size], edi
+mov edi, [ebp+8]
+mov esi, [ebp-4]
+sub dword [esi + PoolHeader.size], edi
+mov esi, [ebp+12]
+inc dword [esi + Heap.items]
+mov esi, [ebp+12]
+mov ebx, [esi + Heap.items]
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+add dword [esi + Heap.totalSize], edi
+mov ebx, [ebp-12]
+add ebx, 4
+mov eax, ebx
+jmp .malloc_Heap.return
+.malloc_Heap.false174: 
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+cmp ebx, 0
+jne .malloc_Heap.false175
+jmp .break.malloc_Heap.iter32
+.malloc_Heap.false175: 
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov dword [ebp-4], ebx
+.continue.malloc_Heap.iter32: 
+pop ebx
+inc ebx
+mov dword [ebp-8], ebx
+mov esi, [ebp+12]
+cmp ebx, [esi + Heap.items]
+jne ..malloc_Heap.iter32
+jmp .nop.malloc_Heap.iter32
+.break.malloc_Heap.iter32: 
+pop ebx
+.nop.malloc_Heap.iter32: 
+push str_const_91
+call printq_string
+add esp, 4
+mov ebx, 0
+mov eax, ebx
+jmp .malloc_Heap.return
+.malloc_Heap.return: 
+.malloc_Heap.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+mfree_Heap: 
+ push ebp
+ mov ebp, esp
+ sub esp, 80
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+sub ebx, 4
+mov dword [ebp-4], ebx
+mov dword[ebp-8],0
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov dword [ebp-8], edi
+mov dword[ebp-12],0
+mov esi, [ebp+12]
+mov ebx, [esi + Heap.first]
+mov dword [ebp-12], ebx
+mov dword[ebp-16],0
+mov dword[ebp-20],0
+mov esi, [ebp+12]
+mov ecx, [esi + Heap.items]
+mov esi, [ebp+12]
+mov ebx, [esi + Heap.items]
+mov dword [ebp-20], 0
+cmp ebx, 0
+je .nop.mfree_Heap.iter33
+xor ebx, ebx
+..mfree_Heap.iter33: 
+push ebx
+mov ebx, [ebp-12]
+mov ecx, [ebp-4]
+cmp ebx, ecx
+jle .mfree_Heap.false176
+mov ebx, [ebp-12]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.next], ebx
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.back]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.back], ebx
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.back]
+cmp ebx, 0
+je .mfree_Heap.false177
+mov ebx, [ebp-4]
+mov esi, [ebp-12]
+mov esi, [esi + PoolHeader.back]
+mov dword [esi + PoolHeader.next], ebx
+.mfree_Heap.false177: 
+mov ebx, [ebp-4]
+mov esi, [ebp-12]
+mov dword [esi + PoolHeader.back], ebx
+jmp .break.mfree_Heap.iter33
+.mfree_Heap.false176: 
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.next]
+cmp ebx, 0
+jne .mfree_Heap.false178
+jmp .break.mfree_Heap.iter33
+.mfree_Heap.false178: 
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.next]
+mov dword [ebp-12], ebx
+.continue.mfree_Heap.iter33: 
+pop ebx
+inc ebx
+mov dword [ebp-20], ebx
+mov esi, [ebp+12]
+cmp ebx, [esi + Heap.items]
+jne ..mfree_Heap.iter33
+jmp .nop.mfree_Heap.iter33
+.break.mfree_Heap.iter33: 
+pop ebx
+.nop.mfree_Heap.iter33: 
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+cmp ebx, 0
+jne .mfree_Heap.false179
+mov ebx, [lastPoolHeader]
+mov dword [ebp-12], ebx
+mov ebx, [ebp-4]
+mov esi, [ebp-12]
+mov dword [esi + PoolHeader.next], ebx
+mov ebx, [ebp-4]
+mov dword [lastPoolHeader], ebx
+.mfree_Heap.false179: 
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.back]
+mov dword [ebp-16], ebx
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov dword [ebp-12], ebx
+mov ebx, [ebp-4]
+cmp ebx, 0
+je .mfree_Heap.false180
+mov ebx, [ebp-4]
+mov esi, [ebp-16]
+mov edi, [esi + PoolHeader.size]
+sub ebx, edi
+mov ecx, [ebp-4]
+cmp ebx, ecx
+jne .mfree_Heap.false180
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+mov esi, [ebp-16]
+add dword [esi + PoolHeader.size], edi
+mov esi, [ebp-4]
+mov ebx, [esi + PoolHeader.next]
+mov esi, [ebp-16]
+mov dword [esi + PoolHeader.next], ebx
+mov edx, [ebp-4]
+lea ebx, [edx + PoolHeader.size]
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+mov ebx, [ebp-16]
+mov dword [ebp-4], ebx
+.mfree_Heap.false180: 
+mov ebx, [ebp-12]
+cmp ebx, 0
+je .mfree_Heap.false181
+mov ebx, [ebp-12]
+mov esi, [ebp-4]
+mov edi, [esi + PoolHeader.size]
+sub ebx, edi
+mov ecx, [ebp-4]
+cmp ebx, ecx
+jne .mfree_Heap.false181
+mov esi, [ebp-12]
+mov edi, [esi + PoolHeader.size]
+mov esi, [ebp-4]
+add dword [esi + PoolHeader.size], edi
+mov esi, [ebp-12]
+mov ebx, [esi + PoolHeader.next]
+mov esi, [ebp-4]
+mov dword [esi + PoolHeader.next], ebx
+mov edx, [ebp-12]
+lea ebx, [edx + PoolHeader.size]
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+add ebx, 4
+mov dword [ebx], 0
+.mfree_Heap.false181: 
+mov esi, [ebp+12]
+dec dword [esi + Heap.items]
+mov esi, [ebp+12]
+mov ebx, [esi + Heap.items]
+mov edi, [ebp-8]
+mov esi, [ebp+12]
+sub dword [esi + Heap.totalSize], edi
+.mfree_Heap.retn: 
+add esp, 80
+mov esp, ebp
+pop ebp
+ret 
+init_List_EToken: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov dword [esi + List_EToken.Count], 0
+mov esi, [ebp+8]
+mov dword [esi + List_EToken.Memory], 0
+mov esi, [ebp+8]
+mov dword [esi + List_EToken.ItemSize], 0
+.init_List_EToken.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+add_List_EToken: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov esi, [ebp+12]
+mov edi, [esi + List_EToken.Count]
+mov dword [ebp-4], edi
+mov dword[ebp-8],0
+mov ebx, SIZE_LISTNODE_ETOKEN
+mov dword [ebp-8], ebx
+mov edi, [ebp-4]
+cmp edi, 0
+jne .add_List_EToken.false182
+mov edi, [ebp-8]
+push edi
+call malloc
+add esp, 4
+mov esi, [ebp+12]
+mov dword [esi + List_EToken.Last], eax
+mov ebx, SIZE_ETOKEN
+push ebx
+mov esi, [ebp+12]
+mov esi, [esi + List_EToken.Last]
+lea ebx, [esi + ListNode_EToken.value]
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call mcopy
+add esp, 12
+mov esi, [ebp+12]
+mov ebx, [esi + List_EToken.Last]
+mov esi, [ebp+12]
+mov dword [esi + List_EToken.First], ebx
+jmp .add_List_EToken.elses42
+.add_List_EToken.false182: 
+mov dword[ebp-12],0
+mov edi, [ebp-8]
+push edi
+call malloc
+add esp, 4
+mov dword [ebp-12], eax
+mov ebx, SIZE_ETOKEN
+push ebx
+mov esi, [ebp-12]
+lea ebx, [esi + ListNode_EToken.value]
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call mcopy
+add esp, 12
+mov ebx, [ebp-12]
+mov esi, [ebp+12]
+mov esi, [esi + List_EToken.Last]
+mov dword [esi + ListNode_EToken.next], ebx
+mov ebx, [ebp-12]
+mov esi, [ebp+12]
+mov dword [esi + List_EToken.Last], ebx
+.add_List_EToken.elses42: 
+mov esi, [ebp+12]
+add dword [esi + List_EToken.Count], 1
+.add_List_EToken.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+remove_List_EToken: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov edi, [ebp+8]
+cmp edi, 0
+jne .remove_List_EToken.false183
+mov esi, [ebp+12]
+mov edi, [esi + List_EToken.Count]
+cmp edi, 1
+jne .remove_List_EToken.false183
+mov ebx, [ebp+12]
+push ebx
+mov esi, [ebp+12]
+mov ebx, [esi + List_EToken.First]
+push ebx
+call deleteItem_List_EToken
+add esp, 8
+mov esi, [ebp+12]
+mov dword [esi + List_EToken.First], 0
+mov esi, [ebp+12]
+sub dword [esi + List_EToken.Count], 1
+jmp .remove_List_EToken.retn
+.remove_List_EToken.false183: 
+mov edi, [ebp+8]
+cmp edi, 0
+jne .remove_List_EToken.false184
+mov esi, [ebp+12]
+mov esi, [esi + List_EToken.First]
+mov ebx, [esi + ListNode_EToken.next]
+mov dword [ebp-4], ebx
+mov ebx, [ebp+12]
+push ebx
+mov esi, [ebp+12]
+mov ebx, [esi + List_EToken.First]
+push ebx
+call deleteItem_List_EToken
+add esp, 8
+mov ebx, [ebp-4]
+mov esi, [ebp+12]
+mov dword [esi + List_EToken.First], ebx
+mov esi, [ebp+12]
+sub dword [esi + List_EToken.Count], 1
+jmp .remove_List_EToken.retn
+.remove_List_EToken.false184: 
+mov ebx, [ebp+8]
+add ebx, 1
+mov esi, [ebp+12]
+mov edi, [esi + List_EToken.Count]
+cmp ebx, edi
+jne .remove_List_EToken.false185
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp+8]
+sub ebx, 1
+push ebx
+call getNode_List_EToken
+add esp, 8
+mov dword [ebp-4], eax
+mov esi, [ebp-4]
+mov dword [esi + ListNode_EToken.next], 0
+mov ebx, [ebp+12]
+push ebx
+mov esi, [ebp+12]
+mov ebx, [esi + List_EToken.Last]
+push ebx
+call deleteItem_List_EToken
+add esp, 8
+mov ebx, [ebp-4]
+mov esi, [ebp+12]
+mov dword [esi + List_EToken.Last], ebx
+mov esi, [ebp+12]
+sub dword [esi + List_EToken.Count], 1
+jmp .remove_List_EToken.retn
+.remove_List_EToken.false185: 
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp+8]
+sub ebx, 1
+push ebx
+call getNode_List_EToken
+add esp, 8
+mov dword [ebp-4], eax
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp+8]
+add ebx, 1
+push ebx
+call getNode_List_EToken
+add esp, 8
+mov dword [ebp-8], eax
+mov ebx, [ebp+12]
+push ebx
+mov ebx, [ebp+12]
+push ebx
+mov edi, [ebp+8]
+push edi
+call getNode_List_EToken
+add esp, 8
+push eax
+call deleteItem_List_EToken
+add esp, 8
+mov ebx, [ebp-8]
+mov esi, [ebp-4]
+mov dword [esi + ListNode_EToken.next], ebx
+mov esi, [ebp+12]
+sub dword [esi + List_EToken.Count], 1
+.remove_List_EToken.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+deleteItem_List_EToken: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+lea ebx, [esi + ListNode_EToken.value]
+push ebx
+call mfree
+add esp, 4
+mov ebx, [ebp+8]
+push ebx
+call mfree
+add esp, 4
+.deleteItem_List_EToken.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+get_List_EToken: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov esi, [ebp+16]
+mov ebx, [esi + List_EToken.First]
+mov dword [ebp-4], ebx
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov ecx, [ebp+12]
+mov ebx, [ebp+12]
+mov dword [ebp-12], 0
+cmp ebx, 0
+je .nop.get_List_EToken.iter34
+xor ebx, ebx
+..get_List_EToken.iter34: 
+push ebx
+mov esi, [ebp-4]
+mov ebx, [esi + ListNode_EToken.next]
+mov dword [ebp-4], ebx
+.continue.get_List_EToken.iter34: 
+pop ebx
+inc ebx
+mov dword [ebp-12], ebx
+cmp ebx, [ebp+12]
+jne ..get_List_EToken.iter34
+.nop.get_List_EToken.iter34: 
+mov esi, [ebp-4]
+lea ebx, [esi + ListNode_EToken.value]
+mov dword [ebp-8], ebx
+mov esi, ebx
+jmp .get_List_EToken.return
+.get_List_EToken.return: 
+mov edi, [ebp+8]
+test edi, edi
+jz .get_List_EToken.retn
+mov ecx, SIZE_ETOKEN/4
+rep movsd
+.get_List_EToken.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+getNode_List_EToken: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov esi, [ebp+12]
+mov ebx, [esi + List_EToken.First]
+mov dword [ebp-4], ebx
+mov dword[ebp-8],0
+mov ecx, [ebp+8]
+mov ebx, [ebp+8]
+mov dword [ebp-8], 0
+cmp ebx, 0
+je .nop.getNode_List_EToken.iter35
+xor ebx, ebx
+..getNode_List_EToken.iter35: 
+push ebx
+mov esi, [ebp-4]
+mov ebx, [esi + ListNode_EToken.next]
+mov dword [ebp-4], ebx
+.continue.getNode_List_EToken.iter35: 
+pop ebx
+inc ebx
+mov dword [ebp-8], ebx
+cmp ebx, [ebp+8]
+jne ..getNode_List_EToken.iter35
+.nop.getNode_List_EToken.iter35: 
+mov ebx, [ebp-4]
+mov eax, ebx
+jmp .getNode_List_EToken.return
+.getNode_List_EToken.return: 
+.getNode_List_EToken.retn: 
+add esp, 32
+mov esp, ebp
+pop ebp
+ret 
+printq_string: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+mov dword [ebp-4], ebx
+push ebx
+call qsr.p_printf
+add esp, 4
+mov ebx, [ebp+8]
+mov eax, ebx
+jmp .printq_string.return
+.printq_string.return: 
+.printq_string.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+printq_int32: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+push edi
+call qsr.printva
+add esp, 4
+mov edi, [ebp+8]
+cmp edi, 0
+jne .printq_int32.false186
+lea ebx, [str_const_110]
+push str_const_110
+call qsr.p_printf
+add esp, 4
+.printq_int32.false186: 
+mov edi, [ebp+8]
+mov eax, edi
+jmp .printq_int32.return
+.printq_int32.return: 
+.printq_int32.retn: 
+add esp, 0
+mov esp, ebp
+pop ebp
+ret 
+printq_float: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov ebx, [float_const_0]
+mov dword [ebp-12], ebx
+mov eax, [ebp+8]
+movd xmm0, eax
+cvttss2si eax, xmm0
+mov dword [ebp-4], eax
+cvtsi2ss xmm1, eax
+subss xmm0, xmm1
+movss xmm1, dword [ebp-12]
+mulss xmm0, xmm1
+cvttss2si eax, xmm0
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+push edi
+call qsr.printva
+add esp, 4
+mov edi, [ebp-4]
+cmp edi, 0
+jne .printq_float.false187
+push str_const_110
+call qsr.p_printf
+add esp, 4
+.printq_float.false187: 
+lea ebx, [str_const_111]
+push str_const_111
+call qsr.p_printf
+add esp, 4
+mov edi, [ebp-8]
+push edi
+call qsr.printva
+add esp, 4
+mov edi, [ebp-8]
+cmp edi, 0
+jne .printq_float.false188
+push str_const_110
+call qsr.p_printf
+add esp, 4
+.printq_float.false188: 
+.printq_float.return: 
+.printq_float.retn: 
+add esp, 48
+mov esp, ebp
+pop ebp
+ret 
+printq_byte: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov dl, [ebp+8]
+movzx ebx, dl
+mov dword [ebp-4], ebx
+mov edi, [ebp-4]
+push edi
+call qsr.printva
+add esp, 4
+mov edi, [ebp-4]
+cmp edi, 0
+jne .printq_byte.false189
+push str_const_110
+call qsr.p_printf
+add esp, 4
+.printq_byte.false189: 
+mov edi, [ebp-4]
+mov eax, edi
+jmp .printq_byte.return
+.printq_byte.return: 
+.printq_byte.retn: 
+add esp, 16
+mov esp, ebp
+pop ebp
+ret 
+PCIKeyboardOldKey dd 0
+ PCIKeyboardCode dd 0
+ PCIKeyboardTemp dd 0
+ PCIKeyboardExtraCode dd 0
+ videobuffer dd 0
+ videobuffer_x dd 0
+ videobuffer_y dd 0
+ isHighCaps dd 0
+ writeBuffer dd 0
+ etokens List_EToken 0
+ idtp IDTPointer 0
+ FunDebugStr dd 0
+ FunDebugBuffer dd 0
+ ExePathString dd 0
+ qsr Qsr 0
+ firstPoolHeader dd 0
+ lastPoolHeader dd 0
+ Console.cin0 dd 0
+ qsr.AllocPool0 dd 0
+ getConsoleHandle0 dd 0
+ SIZE_MOUSESTATE = 8
+ SIZE_PCIDIVACESIGNATURE = 16
+ SIZE_ETOKEN = 8
+ SIZE_IDTENTRY = 8
+ SIZE_IDTPOINTER = 6
+ SIZE_FILESTREAM = 8
+ SIZE__FILETIME = 8
+ SIZE_RANDOM = 4
+ SIZE_SYSTEMTIME = 24
+ SIZE_STOPWATCHER = 8
+ SIZE_TIMER = 8
+ SIZE_QUADPART = 8
+ SIZE_HEAPFIBER = 16
+ SIZE_HEAP = 20
+ SIZE_POOLHEADER = 12
+ SIZE_HEAP = 8
+ SIZE_POOLFRAME = 24
+ SIZE_CONSOLE = 22
+ SIZE_COORD = 6
+ SIZE__UNICODE_STRING = 10
+ SIZE__CHAR_STRING = 5
+ SIZE_LIST_ETOKEN = 20
+ float_const_0 dd 100000.0
+ SIZE__WIN32_FIND_DATAA = 63
+ SIZE_NANOWATCHER = 32
+ SIZE_QSR = 56
+ SIZE_LISTNODE_ETOKEN = 12
+ str_const_0 db '[OK] Init() ps/2 drive', 0
+str_const_1 db 'extra-root@', 0
+str_const_2 db 'qrell', 0
+str_const_3 db ' < ', 0
+str_const_4 db 'fundebug', 0
+str_const_5 db ' > fundebug start...', 0
+str_const_6 db 'help', 0
+str_const_7 db ' > commands: help, clear, reboot', 0
+str_const_8 db ' >  about, echo', 0
+str_const_9 db 'about', 0
+str_const_10 db ' > QOS v0.1', 0
+str_const_11 db ' > Kernel: QScript', 0
+str_const_12 db ' > Author: Qrell', 0
+str_const_13 db 'clear', 0
+str_const_14 db 'reboot', 0
+str_const_15 db ' rebooting...', 0
+str_const_16 db ' unknow command!', 0
+str_const_17 db 'Error!', 0
+str_const_18 db ' ', 0
+str_const_19 db '    ', 0
+str_const_20 db '.', 0
+str_const_21 db '___ FunDebug Console ___', 0
+str_const_22 db '___ str = salloc(512) : ', 0
+str_const_23 db '___ buffer = salloc(512): ', 0
+str_const_24 db '__ < ', 0
+str_const_25 db 'Commands: ', 0
+str_const_26 db ' - heap_dump_from_end', 0
+str_const_27 db ' - heap_dump', 0
+str_const_28 db ' - heap_state', 0
+str_const_29 db ' - heap', 0
+str_const_30 db ' - dump', 0
+str_const_31 db ' - readint32', 0
+str_const_32 db ' - readstring', 0
+str_const_33 db ' - writebyte', 0
+str_const_34 db ' - writeint32', 0
+str_const_35 db ' - callbuffer ?- for execute code', 0
+str_const_36 db ' - exit', 0
+str_const_37 db 'heap_state', 0
+str_const_38 db 'heap_dump', 0
+str_const_39 db ' - startIndexOnHeap: ', 0
+str_const_40 db ' - countBytes: ', 0
+str_const_41 db 'heap_dump_from_end', 0
+str_const_42 db ' - countByte: ', 0
+str_const_43 db 'heap', 0
+str_const_44 db '=== FreeBlock ===', 13, 10, '| size: ', 0
+str_const_45 db '', 13, 10, '| next: ', 0
+str_const_46 db '', 13, 10, '| back: ', 0
+str_const_47 db '=================', 13, 10, '', 13, 10, ' - ', 0
+str_const_48 db ' + ', 0
+str_const_49 db ' or exit', 13, 10, ' < ', 0
+str_const_50 db '-', 0
+str_const_51 db '+', 0
+str_const_52 db 'exit', 0
+str_const_53 db 'dump', 0
+str_const_54 db ' - startAddress: ', 0
+str_const_55 db 'readint32', 0
+str_const_56 db ' - Address: ', 0
+str_const_57 db ' - Value: ', 0
+str_const_58 db 'writebyte', 0
+str_const_59 db 'writeint32', 0
+str_const_60 db '', 13, 10, ' - Address: ', 0
+str_const_61 db '', 13, 10, ' - Value: ', 0
+str_const_62 db 'callbuffer', 0
+str_const_63 db ' - EAX: ', 0
+str_const_64 db 'call', 0
+str_const_65 db 'readstring', 0
+str_const_66 du 0
+str_const_67 db '', 13, 10, '', 0
+str_const_68 db '', 0
+str_const_69 db '0', 0
+str_const_70 db '1', 0
+str_const_71 db '2', 0
+str_const_72 db '3', 0
+str_const_73 db '4', 0
+str_const_74 db '5', 0
+str_const_75 db '6', 0
+str_const_76 db '7', 0
+str_const_77 db '8', 0
+str_const_78 db '9', 0
+str_const_79 du 89, 101, 97, 114, 58, 32, 0
+str_const_80 du 77, 111, 110, 116, 104, 58, 32, 0
+str_const_81 du 68, 97, 121, 79, 102, 87, 101, 101, 107, 58, 32, 0
+str_const_82 du 68, 97, 121, 58, 32, 0
+str_const_83 du 72, 111, 117, 114, 58, 32, 0
+str_const_84 du 77, 105, 110, 117, 116, 101, 58, 32, 0
+str_const_85 du 83, 101, 99, 111, 110, 100, 58, 32, 0
+str_const_86 du 77, 105, 108, 108, 105, 115, 101, 99, 111, 110, 100, 115, 58, 32, 0
+str_const_87 du 80, 111, 111, 108, 80, 116, 114, 32, 61, 32, 0
+str_const_88 du 80, 111, 111, 108, 84, 111, 116, 97, 108, 83, 105, 122, 101, 32, 61, 32, 0
+str_const_89 du 80, 111, 111, 108, 77, 97, 120, 83, 105, 122, 101, 32, 61, 32, 0
+str_const_90 du 80, 111, 111, 108, 73, 116, 101, 109, 67, 111, 117, 110, 116, 32, 61, 32, 0
+str_const_91 du 69, 114, 114, 111, 114, 32, 80, 111, 111, 108, 32, 70, 114, 97, 103, 109, 101, 110, 116, 97, 116, 105, 111, 110, 33, 0
+str_const_92 db '[OK] Init os', 0
+str_const_93 db '[OK] Init vgavideo', 0
+str_const_94 db '[OK] Remap rip', 0
+str_const_95 db '[OK] Init idt', 0
+str_const_96 db '[OK] Start idt', 0
+str_const_97 db '[OK] Init Qscript runtime (QscriptNt)', 0
+str_const_98 db '[OK] Start extra-shell', 0
+str_const_99 db 'extra-root ', 0
+str_const_100 db 'input password', 0
+str_const_101 db ' : ', 0
+str_const_102 db 'VK.F is Down!', 0
+str_const_103 db 'VK.H is Down!', 0
+str_const_104 db 'VK.G is Down!', 0
+str_const_105 db 'VK.ENTER is Down!', 0
+str_const_106 db 'VK.NumPad8 is Down!', 0
+str_const_107 db 'VK.RIGHT is Down!', 0
+str_const_108 db 'VK.DOWN is Down!', 0
+str_const_109 db 'VK.UP is Down!', 0
+str_const_110 du 48, 0
+str_const_111 du 44, 0
+   keyboard____keyStatesTable rb 256
+   align 4
+ vk$table:
+    db 0x00
+    db 0x1B          
+    db 0x31, 0x32    
+    db 0x33, 0x34    
+    db 0x35, 0x36    
+    db 0x37, 0x38    
+    db 0x39          
+    db 0x30          
+    db 0xBA, 0xBB    
+    db 0x08          
+    db 0x09          
+    db 0x51, 0x57    
+    db 0x45, 0x52    
+    db 0x54, 0x59    
+    db 0x55, 0x49    
+    db 0x4F, 0x50    
+    db 0xDB, 0xDD    
+    db 0x0D          
+    db 0xA2          
+    db 0x41, 0x53    
+    db 0x44, 0x46    
+    db 0x47, 0x48    
+    db 0x4A, 0x4B    
+    db 0x4C, 0xBA    
+    db 0xDE, 0xC0    
+    db 0xA0          
+    db 0xDC          
+    db 0x5A, 0x58    
+    db 0x43, 0x56    
+    db 0x42, 0x4E    
+    db 0x4D, 0xBC    
+    db 0xBE, 0xBF    
+    db 0xA1          
+    db 0x6A          
+    db 0xA4          
+    db 0x20          
+    db 0x14          
+    db 0x70, 0x71    
+    db 0x72, 0x73    
+    db 0x74, 0x75    
+    db 0x76, 0x77    
+    db 0x78, 0x79    
+    db 0x90          
+    db 0x91          
+    db 0x67, 0x68
+    db 0x69, 0x6D    
+    db 0x64, 0x65    
+    db 0x66, 0x6B    
+    db 0x61, 0x62
+    db 0x63, 0x60    
+    db 0x6E          
+    db 0x00, 0x00    
+    db 0x00          
+    db 0x7A, 0x7B    
+ vk$2table:
+    times 0x10 db 0             
+    db 0xB1                     
+    times 0x08 db 0             
+    db 0xB0                     
+    times 0x02 db 0             
+    db 0x0D                     
+    db 0xA3                     
+    times 0x02 db 0             
+    db 0xAD                     
+    db 0xB7                     
+    db 0xB3                     
+    times 0x01 db 0             
+    db 0xB2                     
+    times 0x09 db 0             
+    db 0xAE                     
+    times 0x01 db 0             
+    db 0xAF                     
+    times 0x01 db 0             
+    db 0xAC                     
+    times 0x02 db 0             
+    db 0x6F                     
+    times 0x01 db 0             
+    db 0x2C                     
+    db 0xA5                     
+    times 0x0D db 0             
+    db 0x03                     
+    db 0x24                     
+    db 0x26                     
+    db 0x21                     
+    db 0x6D                     
+    db 0x25                     
+    db 0x0C                     
+    db 0x27                     
+    db 0x6B                     
+    db 0x23                     
+    db 0x28                     
+    db 0x22                     
+    db 0x2D                     
+    db 0x2E                     
+    db 0x2C                     
+    times 0x01 db 0             
+    db 0x2F                     
+    db 0x70                     
+    db 0x71                     
+    db 0x72                     
+    db 0x73                     
+    db 0x74                     
+    db 0x75                     
+    db 0x76                     
+    db 0x77                     
+    db 0x78                     
+    db 0x79                     
+    db 0x7A                     
+    db 0x7B                     
+    db 0x7C                     
+    db 0x7D                     
+    db 0x7E                     
+    db 0x7F                     
+    db 0x80                     
+    db 0x81                     
+    db 0x82                     
+    db 0x83                     
+    db 0x84                     
+    db 0x85                     
+    db 0x86                     
+    db 0x87                     
+    times 0x91 db 0             
+   idt rb 256 * sizeof.IDTEntry
+endl du 10, 13, '', 0
+    endl_utf16 du 10, 13, 0
+	clear du 1Bh, '[2J', 1Bh, '[H', 0
+	STD_OUTPUT_HANDLE = -11
+	STD_INPUT_HANDLE = -10
+    HEAP_ZERO_MEMORY = 8
+    
+    char_buffer dw 256 dup(0)
+    
+    MEM_COMMIT = 1000h
+	MEM_RESERVE = 2000h
+	PAGE_READWRITE = 4h
+times 65536 - ($ - $$) db 0

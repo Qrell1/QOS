@@ -1,0 +1,1753 @@
+format binary as "bin"
+
+org 0x10000
+use32
+mov ecx, 80
+start: 
+call main
+jmp $
+ret 
+include 'struct.inc'
+
+macro defifTest1
+{ 
+} 
+struct MouseState
+X dd 0
+Y dd 0
+ends 
+struct PCIDivaceSignature
+ClassCode dd 0
+Subclass dd 0
+ProgIF dd 0
+RevisionID dd 0
+ends 
+struct EToken
+type dd 0
+value dd 0
+ends 
+struct IDTEntry
+offset_low dw 0
+selector dw 0
+zero db 0
+type_attr db 0
+offset_high dw 0
+ends 
+struct IDTPointer
+limit dw 0
+base dd 0
+ends 
+struct _char_string
+char db 0
+align 1
+zero db 0
+align 2
+ends 
+IsKeyPress: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+push edi
+call pci_keyboardGetKey1
+cmp eax, 0
+je .IsKeyPress.false1
+mov ebx, 1
+mov eax, ebx
+jmp .IsKeyPress.return
+.IsKeyPress.false1: 
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 0
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyPress.return
+.IsKeyPress.return: 
+.IsKeyPress.retn: 
+mov esp, ebp
+pop ebp
+ret 
+IsKeyDown: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov ecx, [ebp+8]
+movzx eax, byte [keyboard____keyStatesTable + ecx]
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov edi, [ebp+8]
+push edi
+call pci_keyboardGetKey1
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+cmp edi, 0
+jne .IsKeyDown.false2
+mov edi, [ebp-8]
+cmp edi, 1
+jne .IsKeyDown.false2
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 1
+mov ebx, 1
+mov eax, ebx
+jmp .IsKeyDown.return
+jmp .IsKeyDown.elses1
+.IsKeyDown.false2: 
+mov edi, [ebp-4]
+cmp edi, 1
+jne .IsKeyDown.false3
+mov edi, [ebp-8]
+cmp edi, 2
+jne .IsKeyDown.false3
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 0
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyDown.return
+.IsKeyDown.false3: 
+.IsKeyDown.elses1: 
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyDown.return
+.IsKeyDown.return: 
+.IsKeyDown.retn: 
+mov esp, ebp
+pop ebp
+ret 
+IsKeyUp: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov ecx, [ebp+8]
+movzx eax, byte [keyboard____keyStatesTable + ecx]
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov edi, [ebp+8]
+push edi
+call pci_keyboardGetKey1
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+cmp edi, 0
+jne .IsKeyUp.false4
+mov edi, [ebp-8]
+cmp edi, 1
+jne .IsKeyUp.false4
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 1
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyUp.return
+jmp .IsKeyUp.elses2
+.IsKeyUp.false4: 
+mov edi, [ebp-4]
+cmp edi, 1
+jne .IsKeyUp.false5
+mov edi, [ebp-8]
+cmp edi, 2
+jne .IsKeyUp.false5
+mov ecx, [ebp+8]
+mov byte [keyboard____keyStatesTable + ecx], 0
+mov ebx, 1
+mov eax, ebx
+jmp .IsKeyUp.return
+.IsKeyUp.false5: 
+.IsKeyUp.elses2: 
+mov ebx, 0
+mov eax, ebx
+jmp .IsKeyUp.return
+.IsKeyUp.return: 
+.IsKeyUp.retn: 
+mov esp, ebp
+pop ebp
+ret 
+GetMouseInBox: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov esi, [ebp+8]
+mov edi, [esi + MouseState.X]
+mov dword [ebp-4], edi
+mov dword[ebp-8],0
+mov esi, [ebp+8]
+mov edi, [esi + MouseState.Y]
+mov dword [ebp-8], edi
+mov edi, [ebp-4]
+mov edx, [ebp+12]
+imul edi, edx
+mov ebx, [ebp+20]
+mov ecx, ebx
+mov ebx, edi
+cdq
+idiv ecx
+mov ecx, ebx
+mov edi, ecx
+mov dword [ebp-4], edi
+mov edi, [ebp-8]
+mov edx, [ebp+16]
+imul edi, edx
+mov ebx, [ebp+24]
+mov ecx, ebx
+mov ebx, edi
+cdq
+idiv ecx
+mov ecx, ebx
+mov edi, ecx
+mov dword [ebp-8], edi
+mov edi, [ebp-4]
+mov esi, [ebp+8]
+mov dword [esi + MouseState.X], edi
+mov edi, [ebp-8]
+mov esi, [ebp+8]
+mov dword [esi + MouseState.Y], edi
+.GetMouseInBox.retn: 
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardInit: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov al, 0x20
+out 0x64, al
+.wait_read: 
+in al, 0x64
+test al, 1
+jz .wait_read
+in al, 0x60
+mov bl, al
+or bl, 0x01
+and bl, 0xEF
+mov al, 0x60
+out 0x64, al
+.wait_write: 
+in al, 0x64
+test al, 2
+jnz .wait_write
+mov al, bl
+out 0x60, al
+call pci_keyboardIntInit
+lea ebx, [str_const_0]
+push str_const_0
+call vga_putsl
+.pci_keyboardInit.retn: 
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardGetVkKey: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [PCIKeyboardExtraCode]
+cmp edi, 2
+jne .pci_keyboardGetVkKey.false6
+mov ecx, [ebp+8]
+mov al, [vk$2table + ecx]
+movzx eax, al
+mov dword [ebp+8], eax
+mov edi, [ebp+8]
+mov eax, edi
+jmp .pci_keyboardGetVkKey.return
+.pci_keyboardGetVkKey.false6: 
+mov edi, [PCIKeyboardExtraCode]
+cmp edi, 1
+jne .pci_keyboardGetVkKey.false7
+mov dword [PCIKeyboardExtraCode], 2
+mov ebx, 0
+mov eax, ebx
+jmp .pci_keyboardGetVkKey.return
+.pci_keyboardGetVkKey.false7: 
+mov ecx, [ebp+8]
+mov al, [vk$table + ecx]
+movzx eax, al
+mov dword [ebp+8], eax
+mov edi, [ebp+8]
+mov eax, edi
+jmp .pci_keyboardGetVkKey.return
+.pci_keyboardGetVkKey.return: 
+.pci_keyboardGetVkKey.retn: 
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardGetKey: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov ebx, [PCIKeyboardCode]
+and ebx, 128
+cmp ebx, 0
+je .pci_keyboardGetKey.false8
+mov dword [PCIKeyboardCode], 0
+mov ebx, 0
+mov eax, ebx
+jmp .pci_keyboardGetKey.return
+.pci_keyboardGetKey.false8: 
+mov dword[ebp-4],0
+mov ebx, [PCIKeyboardCode]
+and ebx, 127
+push ebx
+call pci_keyboardGetVkKey
+mov dword [ebp-4], eax
+mov edi, [ebp-4]
+mov eax, edi
+jmp .pci_keyboardGetKey.return
+.pci_keyboardGetKey.return: 
+.pci_keyboardGetKey.retn: 
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardGetKey1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [PCIKeyboardCode]
+and ebx, 127
+push ebx
+call pci_keyboardGetVkKey
+mov edi, [ebp+8]
+cmp eax, edi
+jne .pci_keyboardGetKey1.false9
+mov ebx, [PCIKeyboardCode]
+and ebx, 128
+cmp ebx, 0
+je .pci_keyboardGetKey1.false10
+mov dword [PCIKeyboardCode], 0
+mov ebx, 2
+mov eax, ebx
+jmp .pci_keyboardGetKey1.return
+.pci_keyboardGetKey1.false10: 
+mov dword [PCIKeyboardCode], 0
+mov ebx, 1
+mov eax, ebx
+jmp .pci_keyboardGetKey1.return
+.pci_keyboardGetKey1.false9: 
+mov ebx, 0
+mov eax, ebx
+jmp .pci_keyboardGetKey1.return
+.pci_keyboardGetKey1.return: 
+.pci_keyboardGetKey1.retn: 
+mov esp, ebp
+pop ebp
+ret 
+pci_keyboardIntInit: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push 142
+push 8
+lea ebx, [pci_keyboardUpdate]
+push ebx
+push 33
+call idt_setGate
+.pci_keyboardIntInit.retn: 
+mov esp, ebp
+pop ebp
+ret 
+
+pci_keyboardUpdate:
+    pusha
+    in al, 0x60      ; прочитать скан-код, чтобы очистить буфер
+    mov al, 0x20     ; EOI
+    out 0x20, al
+    popa
+    iretd
+
+vgavideoInit: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dword [videobuffer], 753664
+.vgavideoInit.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+8]
+push ebx
+call vga_puts
+call vga_newLine
+.vga_putsl.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov edi, [ebp+8]
+push edi
+call vga_puts2
+call vga_newLine
+.vga_putsl1.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl2: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+12]
+or ebx, 8
+push ebx
+mov ebx, [ebp+8]
+push ebx
+call vga_puts1
+call vga_newLine
+.vga_putsl2.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_putsl3: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, [ebp+12]
+or ebx, 8
+push ebx
+mov edi, [ebp+8]
+push edi
+call vga_puts1
+call vga_newLine
+.vga_putsl3.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_putsc: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+mov ebx, [ebp+12]
+or ebx, 8
+push ebx
+call vga_printString
+.vga_putsc.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_puts: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov esi, [ebp+8]
+push 7
+call vga_printString
+.vga_puts.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vgaclear: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov dword [ebp-4], 2000
+mov dword[ebp-8],0
+mov dword [ebp-8], 753664
+mov ecx, [ebp-8]
+mov edi, [ebp-4]
+sub esp, 8
+mov dword [esp], edi
+mov dword [esp+4], 0
+mov ebx, esp
+..vgaclear.iter1: 
+push ebx
+mov word [ecx], 0x0800
+add ecx, 2
+.continue.vgaclear.iter1: 
+pop ebx
+mov edx, dword [ebx]
+inc dword [ebx+4]
+cmp dword [ebx+4], edx
+jne ..vgaclear.iter1
+add esp, 8
+mov dword [videobuffer], 753664
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], 0
+.vgaclear.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_newLine: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_newLine.false13
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+.vga_newLine.false13: 
+.vga_newLine.retn: 
+mov esp, ebp
+pop ebp
+ret 
+outb: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov dx, word [ebp+8]
+mov al, byte [ebp+12]
+out dx, al
+.outb.retn: 
+mov esp, ebp
+pop ebp
+ret 
+inb: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov dx, word [ebp+8]
+in al, dx
+mov byte [ebp-4], al
+mov dl, [ebp-4]
+movsx eax, dl
+jmp .inb.return
+.inb.return: 
+.inb.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_cursorEnable: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+push 10
+push 980
+call outb
+push 981
+call inb
+mov ebx, 192
+and al, bl
+mov ebx, 13
+or al, bl
+movzx ebx, al
+push ebx
+push 981
+call outb
+push 11
+push 980
+call outb
+push 981
+call inb
+mov ebx, 224
+and al, bl
+mov ebx, 14
+or al, bl
+movzx ebx, al
+push ebx
+push 981
+call outb
+.vga_cursorEnable.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_cursorSet: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [videobuffer_y]
+imul ebx, 80
+mov ecx, [videobuffer_x]
+add ebx, ecx
+mov dword [ebp-4], ebx
+mov dword[ebp-8],0
+mov ebx, [ebp-4]
+shr ebx, 8
+mov ecx, 255
+and ebx, ecx
+mov byte [ebp-8], bl
+mov dword[ebp-12],0
+mov ebx, [ebp-4]
+and ebx, 255
+mov byte [ebp-12], bl
+mov dx, 0x3D4
+mov al, 0x0E
+out dx, al
+mov dx, 0x3D5
+mov al, byte [ebp-8]
+out dx, al
+mov dx, 0x3D4
+mov al, 0x0F
+out dx, al
+mov dx, 0x3D5
+mov al, byte [ebp-12]
+out dx, al
+.vga_cursorSet.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_puts1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 128
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov eax, [ebp+8]
+cmp eax, 0
+jge .print_int.pass
+mov eax, [ebp+8]
+neg eax
+mov dword [ebp+8], eax
+mov dword [ebp-12], 1
+.print_int.pass: 
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+xor ebx, ebx
+..vga_puts1.iter2: 
+push ebx
+mov edi, [ebp-8]
+cmp edi, 10
+jl .vga_puts1.false14
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+.vga_puts1.false14: 
+.continue.vga_puts1.iter2: 
+pop ebx
+inc ebx
+cmp ebx, 20
+jne ..vga_puts1.iter2
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+mov dword[ebp-16],0
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+mov dword[ebp-20],0
+mov dword[ebp-24],0
+sub esp, 32
+mov dword [ebp-20], esp
+mov ebx, [ebp-20]
+mov dword [ebp-24], ebx
+mov dword[ebp-28],0
+mov ebx, [ebp-20]
+mov edi, [ebp-4]
+add ebx, edi
+mov ecx, [ebp-12]
+add ebx, ecx
+mov ecx, 1
+sub ebx, ecx
+mov dword [ebp-28], ebx
+mov edi, [ebp-12]
+cmp edi, 1
+jne .vga_puts1.false15
+mov eax, [ebp-20]
+mov ecx, 45
+mov byte [eax], cl
+.vga_puts1.false15: 
+mov dword[ebp-32],0
+mov ecx, [ebp-4]
+mov ebx, [ebp-4]
+mov dword [ebp-32], 0
+cmp ebx, 0
+je .nop.vga_puts1.iter3
+xor ebx, ebx
+..vga_puts1.iter3: 
+push ebx
+mov ebx, [ebp-8]
+mov ecx, 10
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 48
+add ebx, ecx
+mov dword [ebp-16], ebx
+mov eax, [ebp-28]
+mov ecx, [ebp-16]
+mov byte [eax], cl
+dec dword [ebp-28]
+mov ebx, [ebp-28]
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+.continue.vga_puts1.iter3: 
+pop ebx
+inc ebx
+mov dword [ebp-32], ebx
+cmp ebx, [ebp-4]
+jne ..vga_puts1.iter3
+.nop.vga_puts1.iter3: 
+mov esi, [ebp-20]
+mov edi, [ebp+12]
+push edi
+call vga_printString
+add esp, 32
+.vga_puts1.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_puts2: 
+ push ebp
+ mov ebp, esp
+ sub esp, 128
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov eax, [ebp+8]
+cmp eax, 0
+jge .print_int.pass
+mov eax, [ebp+8]
+neg eax
+mov dword [ebp+8], eax
+mov dword [ebp-12], 1
+.print_int.pass: 
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+xor ebx, ebx
+..vga_puts2.iter4: 
+push ebx
+mov edi, [ebp-8]
+cmp edi, 10
+jl .vga_puts2.false16
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+.vga_puts2.false16: 
+.continue.vga_puts2.iter4: 
+pop ebx
+inc ebx
+cmp ebx, 20
+jne ..vga_puts2.iter4
+inc dword [ebp-4]
+mov ebx, [ebp-4]
+mov dword[ebp-16],0
+mov edi, [ebp+8]
+mov dword [ebp-8], edi
+mov dword[ebp-20],0
+mov dword[ebp-24],0
+sub esp, 32
+mov dword [ebp-20], esp
+mov ebx, [ebp-20]
+mov dword [ebp-24], ebx
+mov dword[ebp-28],0
+mov ebx, [ebp-20]
+mov edi, [ebp-4]
+add ebx, edi
+mov ecx, [ebp-12]
+add ebx, ecx
+mov ecx, 1
+sub ebx, ecx
+mov dword [ebp-28], ebx
+mov edi, [ebp-12]
+cmp edi, 1
+jne .vga_puts2.false17
+mov eax, [ebp-20]
+mov ecx, 45
+mov byte [eax], cl
+.vga_puts2.false17: 
+mov dword[ebp-32],0
+mov ecx, [ebp-4]
+mov ebx, [ebp-4]
+mov dword [ebp-32], 0
+cmp ebx, 0
+je .nop.vga_puts2.iter5
+xor ebx, ebx
+..vga_puts2.iter5: 
+push ebx
+mov ebx, [ebp-8]
+mov ecx, 10
+xor edx, edx
+mov eax, ebx
+idiv ecx
+mov ecx, edx
+mov ebx, ecx
+mov ecx, 48
+add ebx, ecx
+mov dword [ebp-16], ebx
+mov eax, [ebp-28]
+mov ecx, [ebp-16]
+mov byte [eax], cl
+dec dword [ebp-28]
+mov ebx, [ebp-28]
+cdq 
+mov eax, [ebp-8]
+mov ebx, 10
+idiv ebx
+mov dword [ebp-8], eax
+.continue.vga_puts2.iter5: 
+pop ebx
+inc ebx
+mov dword [ebp-32], ebx
+cmp ebx, [ebp-4]
+jne ..vga_puts2.iter5
+.nop.vga_puts2.iter5: 
+mov esi, [ebp-20]
+push 7
+call vga_printString
+add esp, 32
+.vga_puts2.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_put: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+mov dword [ebp-4], 7
+mov al, byte [ebp+8]
+mov edi, [videobuffer]
+mov al, byte [ebp-4]
+mov word [edi], ax
+inc dword [videobuffer_x]
+mov ebx, [videobuffer_x]
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .vga_put.false18
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+.vga_put.false18: 
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_put.false19
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+.vga_put.false19: 
+call vga_cursorSet
+.vga_put.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_put1: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ecx, [ebp+8]
+mov al, byte [ecx]
+mov edi, [videobuffer]
+mov al, byte [ebp+12]
+mov word [videobuffer], ax
+inc dword [videobuffer_x]
+mov ebx, [videobuffer_x]
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .vga_put1.false20
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+.vga_put1.false20: 
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_put1.false21
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+.vga_put1.false21: 
+call vga_cursorSet
+.vga_put1.retn: 
+mov esp, ebp
+pop ebp
+ret 
+vga_printString: 
+ push ebp
+ mov ebp, esp
+ sub esp, 32
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+push eax
+push edi
+mov edi, [videobuffer]
+xor ecx, ecx
+.print_string.next: 
+mov al, [esi]
+inc esi
+test al, al
+jz .print_string.done
+mov bl, byte [ebp+8]
+mov ah, bl
+mov byte [ebp-4], al
+push eax
+push ecx
+push edi
+mov edi, [ebp-4]
+cmp edi, 13
+jne .vga_printString.false22
+jmp .vga_printString.elses4
+.vga_printString.false22: 
+mov edi, [ebp-4]
+cmp edi, 10
+jne .vga_printString.false23
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer]
+jmp .vga_printString.elses5
+.vga_printString.false23: 
+pop edi
+pop ecx
+pop eax
+mov word [edi], ax
+add edi, 2
+inc ecx
+inc dword [videobuffer_x]
+push eax
+push ecx
+push edi
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .vga_printString.false24
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer]
+.vga_printString.false24: 
+pop edi
+pop ecx
+pop eax
+jmp .print_string.next
+.vga_printString.elses5: 
+.vga_printString.elses4: 
+pop edi
+pop ecx
+pop eax
+jmp .print_string.next
+.print_string.done: 
+mov dword [ebp-8], ecx
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .vga_printString.false25
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+.vga_printString.false25: 
+call vga_cursorSet
+pop edi
+pop eax
+.vga_printString.retn: 
+mov esp, ebp
+pop ebp
+ret 
+extraShellLen: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+push edi
+mov edi, [ebp+8]
+xor ebx, ebx
+.next_iter: 
+mov eax, ebx
+cmp byte [edi + eax], 0
+je .close
+inc ebx
+jmp .next_iter
+.close: 
+pop edi
+mov dword[ebp-4],0
+mov dword [ebp-4], ebx
+mov edi, [ebp-4]
+mov eax, edi
+jmp .extraShellLen.return
+.extraShellLen.return: 
+.extraShellLen.retn: 
+mov esp, ebp
+pop ebp
+ret 
+extraShellStrif: 
+ push ebp
+ mov ebp, esp
+ sub esp, 48
+mov dword[ebp-4],0
+mov ebx, [ebp+8]
+push ebx
+call extraShellLen
+mov dword [ebp-4], eax
+mov dword[ebp-8],0
+mov ebx, [ebp+12]
+push ebx
+call extraShellLen
+mov dword [ebp-8], eax
+mov edi, [ebp-4]
+mov edx, [ebp-8]
+cmp edi, edx
+je .extraShellStrif.false26
+mov ebx, 0
+mov eax, ebx
+jmp .extraShellStrif.return
+jmp .extraShellStrif.elses6
+.extraShellStrif.false26: 
+mov edi, [ebp+8]
+mov esi, [ebp+12]
+mov dword[ebp-12],0
+mov ecx, [ebp-4]
+mov ebx, [ebp-4]
+mov dword [ebp-12], 0
+cmp ebx, 0
+je .nop.extraShellStrif.iter6
+xor ebx, ebx
+..extraShellStrif.iter6: 
+push ebx
+mov eax, [ebp-12]
+mov dl, byte [esi + eax]
+cmp byte [edi + eax], dl
+jne .strif.closeFalse
+cmp byte [edi + eax], 0
+je .strif.close
+.continue.extraShellStrif.iter6: 
+pop ebx
+inc ebx
+mov dword [ebp-12], ebx
+cmp ebx, [ebp-4]
+jne ..extraShellStrif.iter6
+.nop.extraShellStrif.iter6: 
+.strif.close: 
+mov ebx, 1
+mov eax, ebx
+jmp .extraShellStrif.return
+.strif.closeFalse: 
+mov ebx, 0
+mov eax, ebx
+jmp .extraShellStrif.return
+.extraShellStrif.elses6: 
+.extraShellStrif.return: 
+.extraShellStrif.retn: 
+mov esp, ebp
+pop ebp
+ret 
+extraShellNextCommand: 
+ push ebp
+ mov ebp, esp
+ sub esp, 80
+mov dword[ebp-4],0
+mov dword[ebp-8],0
+mov dword[ebp-12],0
+mov dword[ebp-16],0
+mov dword[ebp-20],0
+mov dword [isHighCaps], 0
+sub esp, 64
+mov dword [writeBuffer], esp
+xor eax, eax
+.iter0: 
+mov esi, [writeBuffer]
+add esi, eax
+mov byte [esi], 0
+inc eax
+cmp eax, 64
+jne .iter0
+mov edi, [writeBuffer]
+mov dword [ebp-8], edi
+mov ebx, 4
+mov ecx, 8
+or ebx, ecx
+push ebx
+lea ebx, [str_const_1]
+push str_const_1
+call vga_putsc
+mov ebx, 4
+mov ecx, 1
+or ebx, ecx
+mov ecx, 8
+or ebx, ecx
+push ebx
+lea ebx, [str_const_2]
+push str_const_2
+call vga_putsc
+lea ebx, [str_const_3]
+push str_const_3
+call vga_puts
+..extraShellNextCommand.iter7: 
+call pci_keyboardGetKey
+mov dword [ebp-4], eax
+mov edi, [ebp-4]
+cmp edi, 65
+jl .extraShellNextCommand.false27
+mov edi, [ebp-4]
+cmp edi, 90
+jg .extraShellNextCommand.false27
+mov edi, [ebp-16]
+cmp edi, 64
+jge .extraShellNextCommand.false27
+mov edi, [isHighCaps]
+cmp edi, 0
+jne .extraShellNextCommand.false28
+add dword [ebp-4], 32
+mov ecx, [ebp-8]
+mov edx, [ebp-4]
+mov byte [ecx], dl
+jmp .extraShellNextCommand.elses7
+.extraShellNextCommand.false28: 
+mov ecx, [ebp-8]
+mov edx, [ebp-4]
+mov byte [ecx], dl
+.extraShellNextCommand.elses7: 
+mov dword [PCIKeyboardCode], 0
+mov edi, [ebp-4]
+push edi
+call vga_put
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+inc dword [ebp-16]
+mov ebx, [ebp-16]
+.extraShellNextCommand.false27: 
+mov edi, [ebp-4]
+cmp edi, 20
+jne .extraShellNextCommand.false29
+mov dword [PCIKeyboardCode], 0
+mov edi, [isHighCaps]
+cmp edi, 1
+jne .extraShellNextCommand.false30
+mov dword [isHighCaps], 0
+jmp .extraShellNextCommand.elses8
+.extraShellNextCommand.false30: 
+mov dword [isHighCaps], 1
+.extraShellNextCommand.elses8: 
+.extraShellNextCommand.false29: 
+mov edi, [ebp-4]
+cmp edi, 13
+jne .extraShellNextCommand.false31
+mov dword [PCIKeyboardCode], 0
+call vga_newLine
+mov edi, [ebp-16]
+cmp edi, 4
+jne .extraShellNextCommand.false32
+lea ebx, [str_const_4]
+push str_const_4
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+cmp eax, 0
+je .extraShellNextCommand.false32
+lea ebx, [str_const_5]
+push str_const_5
+call vga_putsl
+lea ebx, [str_const_6]
+push str_const_6
+call vga_putsl
+jmp .extraShellNextCommand.elses9
+.extraShellNextCommand.false32: 
+mov edi, [ebp-16]
+cmp edi, 5
+jne .extraShellNextCommand.false33
+lea ebx, [str_const_7]
+push str_const_7
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+cmp eax, 0
+je .extraShellNextCommand.false33
+lea ebx, [str_const_8]
+push str_const_8
+call vga_putsl
+lea ebx, [str_const_9]
+push str_const_9
+call vga_putsl
+lea ebx, [str_const_10]
+push str_const_10
+call vga_putsl
+jmp .extraShellNextCommand.elses10
+.extraShellNextCommand.false33: 
+mov edi, [ebp-16]
+cmp edi, 5
+jne .extraShellNextCommand.false34
+lea ebx, [str_const_11]
+push str_const_11
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+cmp eax, 0
+je .extraShellNextCommand.false34
+call vgaclear
+jmp .extraShellNextCommand.elses11
+.extraShellNextCommand.false34: 
+mov edi, [ebp-16]
+cmp edi, 6
+jne .extraShellNextCommand.false35
+lea ebx, [str_const_12]
+push str_const_12
+mov edi, [writeBuffer]
+push edi
+call extraShellStrif
+cmp eax, 0
+je .extraShellNextCommand.false35
+lea ebx, [str_const_13]
+push str_const_13
+call vga_putsl
+jmp .extraShellNextCommand.elses12
+.extraShellNextCommand.false35: 
+lea ebx, [str_const_14]
+push str_const_14
+call vga_putsl
+.extraShellNextCommand.elses12: 
+.extraShellNextCommand.elses11: 
+.extraShellNextCommand.elses10: 
+.extraShellNextCommand.elses9: 
+xor eax, eax
+.iter: 
+mov esi, [writeBuffer]
+add esi, eax
+mov byte [esi], 0
+inc eax
+cmp eax, 64
+jne .iter
+add esp, 64
+jmp .extraShellNextCommand.retn
+.extraShellNextCommand.false31: 
+mov edi, [ebp-4]
+cmp edi, 8
+jne .extraShellNextCommand.false36
+mov ebx, [ebp-8]
+mov edi, [writeBuffer]
+cmp ebx, edi
+je .extraShellNextCommand.false37
+dec dword [ebp-16]
+mov ebx, [ebp-16]
+dec dword [ebp-8]
+mov ebx, [ebp-8]
+mov ecx, [ebp-8]
+mov edx, 0
+mov byte [ecx], dl
+dec dword [videobuffer_x]
+mov ebx, [videobuffer_x]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edx, [videobuffer]
+mov byte [edx], 0
+mov edi, [videobuffer_x]
+cmp edi, 80
+jl .extraShellNextCommand.false38
+mov dword [videobuffer_x], 0
+inc dword [videobuffer_y]
+mov ebx, [videobuffer_y]
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer]
+.extraShellNextCommand.false38: 
+mov ebx, 753664
+mov ecx, [videobuffer_y]
+imul ecx, 80
+mov edx, [videobuffer_x]
+add ecx, edx
+mov edx, 2
+imul ecx, edx
+add ebx, ecx
+mov dword [videobuffer], ebx
+mov edi, [videobuffer_y]
+cmp edi, 25
+jl .extraShellNextCommand.false39
+mov dword [videobuffer_x], 0
+mov dword [videobuffer_y], -1
+call vgaclear
+.extraShellNextCommand.false39: 
+call vga_cursorSet
+mov dword [PCIKeyboardCode], 0
+.extraShellNextCommand.false37: 
+.extraShellNextCommand.false36: 
+mov edi, [ebp-4]
+cmp edi, 48
+jl .extraShellNextCommand.false40
+mov edi, [ebp-4]
+cmp edi, 58
+jg .extraShellNextCommand.false40
+mov dword [PCIKeyboardCode], 0
+mov edi, [ebp-4]
+push edi
+call vga_put
+inc dword [ebp-8]
+mov ebx, [ebp-8]
+inc dword [ebp-16]
+mov ebx, [ebp-16]
+.extraShellNextCommand.false40: 
+.continue.extraShellNextCommand.iter7: 
+jmp ..extraShellNextCommand.iter7
+.extraShellNextCommand.retn: 
+mov esp, ebp
+pop ebp
+ret 
+idt_setGate: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+lea eax, [idt]
+mov dword [ebp-4], eax
+mov edi, [ebp+8]
+mov ebx, SIZE_IDTENTRY
+imul edi, ebx
+add dword [ebp-4], edi
+mov ebx, [ebp+12]
+and ebx, 65535
+mov esi, [ebp-4]
+mov word [esi + IDTEntry.offset_low], bx
+mov ebx, [ebp+12]
+shr ebx, 16
+mov ecx, 65535
+and ebx, ecx
+mov esi, [ebp-4]
+mov word [esi + IDTEntry.offset_high], bx
+mov edi, [ebp+16]
+mov esi, [ebp-4]
+mov word [esi + IDTEntry.selector], di
+mov esi, [ebp-4]
+mov byte [esi + IDTEntry.zero], 0
+mov edx, [ebp+20]
+mov esi, [ebp-4]
+mov byte [esi + IDTEntry.type_attr], dl
+.idt_setGate.retn: 
+mov esp, ebp
+pop ebp
+ret 
+idt_ripRemap: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov al, 0x11
+out 0x20, al
+out 0xA0, al
+mov al, 0x20
+out 0x21, al
+mov al, 0x28
+out 0xA1, al
+mov al, 0x04
+out 0x21, al
+mov al, 0x02
+out 0xA1, al
+mov al, 0x01
+out 0x21, al
+out 0xA1, al
+mov al, 0xFD
+out 0x21, al
+mov al, 0xFF
+out 0xA1, al
+.idt_ripRemap.retn: 
+mov esp, ebp
+pop ebp
+ret 
+idt_setGates: 
+ push ebp
+ mov ebp, esp
+ sub esp, 16
+mov dword[ebp-4],0
+xor ebx, ebx
+mov dword [ebp-4], 0
+..idt_setGates.iter8: 
+push ebx
+push 142
+push 8
+lea ebx, [idt_EmpyteGate]
+push ebx
+mov edi, [ebp-4]
+push edi
+call idt_setGate
+.continue.idt_setGates.iter8: 
+pop ebx
+inc ebx
+mov dword [ebp-4], ebx
+cmp ebx, 256
+jne ..idt_setGates.iter8
+.idt_setGates.retn: 
+mov esp, ebp
+pop ebp
+ret 
+idt_EmpyteGate: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+pusha 
+lea ebx, [str_const_15]
+push str_const_15
+call vga_puts
+mov dx, 0x20
+mov al, 0x20
+out dx, al
+popa 
+iretd 
+.idt_EmpyteGate.retn: 
+mov esp, ebp
+pop ebp
+ret 
+idt_init: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov ebx, 255
+mov ecx, SIZE_IDTENTRY
+imul ebx, ecx
+mov ecx, 1
+sub ebx, ecx
+mov word [idtp.limit], bx
+lea eax, [idt]
+mov dword [idtp.base], eax
+lidt [idtp]
+.idt_init.retn: 
+mov esp, ebp
+pop ebp
+ret 
+idt_start: 
+ push ebp
+ mov ebp, esp
+ sub esp, 0
+mov al, 0xFD
+mov dx, 0x21
+out dx, al
+sti 
+.idt_start.retn: 
+mov esp, ebp
+pop ebp
+ret 
+
+main:
+    push ebp
+    mov ebp, esp
+    sub esp, 0
+
+    call vgavideoInit
+    call vgaclear
+    lea ebx, [str_const_16]
+    push str_const_16
+    call vga_putsl
+
+    ; 1. Замаскировать все IRQ в PIC (0xFF в оба порта)
+    mov al, 0xFF
+    out 0x21, al
+    out 0xA1, al
+
+    ; 2. Загрузить IDT
+    call idt_init
+
+    ; 3. Настроить обработчики (включая клавиатуру)
+    call pci_keyboardIntInit
+
+    ; 4. Переназначить PIC (но не размаскировать IRQ1)
+    call idt_ripRemap
+
+    ; 5. Разрешить прерывания
+    call idt_start
+
+    ; 6. Теперь размаскировать IRQ1 (клавиатуру) в PIC
+    in al, 0x21
+    and al, 0xFD   ; сбросить бит 1 (IRQ1)
+    out 0x21, al
+
+lea ebx, [str_const_21]
+push str_const_21
+call vga_putsl
+lea ebx, [str_const_22]
+push str_const_22
+call vga_putsl
+..main.iter9: 
+push 70
+call IsKeyDown
+cmp al, 0
+je .main.false41
+lea ebx, [str_const_23]
+push str_const_23
+call vga_putsl
+.main.false41: 
+push 72
+call IsKeyUp
+cmp al, 0
+je .main.false42
+lea ebx, [str_const_24]
+push str_const_24
+call vga_putsl
+.main.false42: 
+push 71
+call IsKeyPress
+cmp al, 0
+je .main.false43
+lea ebx, [str_const_25]
+push str_const_25
+call vga_putsl
+.main.false43: 
+push 13
+call IsKeyDown
+cmp al, 0
+je .main.false44
+lea ebx, [str_const_26]
+push str_const_26
+call vga_putsl
+.main.false44: 
+push 104
+call IsKeyDown
+cmp al, 0
+je .main.false45
+lea ebx, [str_const_27]
+push str_const_27
+call vga_putsl
+.main.false45: 
+push 39
+call IsKeyDown
+cmp al, 0
+je .main.false46
+lea ebx, [str_const_28]
+push str_const_28
+call vga_putsl
+.main.false46: 
+push 40
+call IsKeyDown
+cmp al, 0
+je .main.false47
+lea ebx, [str_const_29]
+push str_const_29
+call vga_putsl
+.main.false47: 
+push 38
+call IsKeyDown
+cmp al, 0
+je .main.false48
+lea ebx, [str_const_30]
+push str_const_30
+call vga_putsl
+.main.false48: 
+.continue.main.iter9: 
+jmp ..main.iter9
+.main.retn: 
+mov esp, ebp
+pop ebp
+ret 
+PCIKeyboardOldKey dd 0
+ PCIKeyboardCode dd 0
+ PCIKeyboardTemp dd 0
+ PCIKeyboardExtraCode dd 0
+ videobuffer dd 0
+ videobuffer_x dd 0
+ videobuffer_y dd 0
+ isHighCaps dd 0
+ writeBuffer dd 0
+ idtp IDTPointer 0
+ SIZE_MOUSESTATE = 8
+ SIZE_PCIDIVACESIGNATURE = 16
+ SIZE_ETOKEN = 8
+ SIZE_IDTENTRY = 8
+ SIZE_IDTPOINTER = 6
+ SIZE__CHAR_STRING = 5
+ str_const_0 db '[OK] Init() ps/2 drive', 0
+str_const_1 db 'extra-root@', 0
+str_const_2 db 'qrell', 0
+str_const_3 db ' < ', 0
+str_const_4 db 'help', 0
+str_const_5 db ' > commands: help, clear, reboot', 0
+str_const_6 db ' >  about, echo', 0
+str_const_7 db 'about', 0
+str_const_8 db ' > QOS v0.1', 0
+str_const_9 db ' > Kernel: QScript', 0
+str_const_10 db ' > Author: Qrell', 0
+str_const_11 db 'clear', 0
+str_const_12 db 'reboot', 0
+str_const_13 db ' rebooting...', 0
+str_const_14 db ' unknow command!', 0
+str_const_15 db 'Error!', 0
+str_const_16 db '[OK] Init os', 0
+str_const_17 db '[OK] Init vgavideo', 0
+str_const_18 db '[OK] Remap rip', 0
+str_const_19 db '[OK] Init idt', 0
+str_const_20 db '[OK] Start idt', 0
+str_const_21 db '[OK] Init Qscript runtime (QscriptNt)', 0
+str_const_22 db '[OK] Start extra-shell', 0
+str_const_23 db 'VK.F is Down!', 0
+str_const_24 db 'VK.H is Down!', 0
+str_const_25 db 'VK.G is Down!', 0
+str_const_26 db 'VK.ENTER is Down!', 0
+str_const_27 db 'VK.NumPad8 is Down!', 0
+str_const_28 db 'VK.RIGHT is Down!', 0
+str_const_29 db 'VK.DOWN is Down!', 0
+str_const_30 db 'VK.UP is Down!', 0
+   keyboard____keyStatesTable rb 256
+   align 4
+ vk$table:
+    db 0x00
+    db 0x1B          
+    db 0x31, 0x32    
+    db 0x33, 0x34    
+    db 0x35, 0x36    
+    db 0x37, 0x38    
+    db 0x39          
+    db 0x30          
+    db 0xBA, 0xBB    
+    db 0x08          
+    db 0x09          
+    db 0x51, 0x57    
+    db 0x45, 0x52    
+    db 0x54, 0x59    
+    db 0x55, 0x49    
+    db 0x4F, 0x50    
+    db 0xDB, 0xDD    
+    db 0x0D          
+    db 0xA2          
+    db 0x41, 0x53    
+    db 0x44, 0x46    
+    db 0x47, 0x48    
+    db 0x4A, 0x4B    
+    db 0x4C, 0xBA    
+    db 0xDE, 0xC0    
+    db 0xA0          
+    db 0xDC          
+    db 0x5A, 0x58    
+    db 0x43, 0x56    
+    db 0x42, 0x4E    
+    db 0x4D, 0xBC    
+    db 0xBE, 0xBF    
+    db 0xA1          
+    db 0x6A          
+    db 0xA4          
+    db 0x20          
+    db 0x14          
+    db 0x70, 0x71    
+    db 0x72, 0x73    
+    db 0x74, 0x75    
+    db 0x76, 0x77    
+    db 0x78, 0x79    
+    db 0x90          
+    db 0x91          
+    db 0x67, 0x68
+    db 0x69, 0x6D    
+    db 0x64, 0x65    
+    db 0x66, 0x6B    
+    db 0x61, 0x62
+    db 0x63, 0x60    
+    db 0x6E          
+    db 0x00, 0x00    
+    db 0x00          
+    db 0x7A, 0x7B    
+ vk$2table:
+    times 0x10 db 0             
+    db 0xB1                     
+    times 0x08 db 0             
+    db 0xB0                     
+    times 0x02 db 0             
+    db 0x0D                     
+    db 0xA3                     
+    times 0x02 db 0             
+    db 0xAD                     
+    db 0xB7                     
+    db 0xB3                     
+    times 0x01 db 0             
+    db 0xB2                     
+    times 0x09 db 0             
+    db 0xAE                     
+    times 0x01 db 0             
+    db 0xAF                     
+    times 0x01 db 0             
+    db 0xAC                     
+    times 0x02 db 0             
+    db 0x6F                     
+    times 0x01 db 0             
+    db 0x2C                     
+    db 0xA5                     
+    times 0x0D db 0             
+    db 0x03                     
+    db 0x24                     
+    db 0x26                     
+    db 0x21                     
+    db 0x6D                     
+    db 0x25                     
+    db 0x0C                     
+    db 0x27                     
+    db 0x6B                     
+    db 0x23                     
+    db 0x28                     
+    db 0x22                     
+    db 0x2D                     
+    db 0x2E                     
+    db 0x2C                     
+    times 0x01 db 0             
+    db 0x2F                     
+    db 0x70                     
+    db 0x71                     
+    db 0x72                     
+    db 0x73                     
+    db 0x74                     
+    db 0x75                     
+    db 0x76                     
+    db 0x77                     
+    db 0x78                     
+    db 0x79                     
+    db 0x7A                     
+    db 0x7B                     
+    db 0x7C                     
+    db 0x7D                     
+    db 0x7E                     
+    db 0x7F                     
+    db 0x80                     
+    db 0x81                     
+    db 0x82                     
+    db 0x83                     
+    db 0x84                     
+    db 0x85                     
+    db 0x86                     
+    db 0x87                     
+    times 0x91 db 0             
+   idt rb 256 * sizeof.IDTEntry

@@ -1,0 +1,34 @@
+defif TPLATFORM == PQOS
+{
+    void ExitProcess (int32 codeError)  {}
+    int8 SetConsoleTitle () {}     
+    int32 GetStdHandle (DWORD A) {}
+    int8 SetConsoleTextAttribute () {}            
+    int32 GetProcessHeap () {}    
+    void HeapAlloc () {}            
+    int8 HeapFree () {}                
+    void VirtualAlloc () {}             
+    int8 VirtualFree () {}                
+    int8 WriteConsoleW () {}               
+    int32 GetModuleHandleW (long lpModuleName) {}
+    int32 GetTickCount () {}
+    void GetSystemTime (long sTime) {}         
+    void Sleep(DWORD dwMilliseconds) {}    
+    bool ReadConsoleW() {}
+    bool SetConsoleCursorPosition() {}
+
+    void GetSystemTime(SystemTime* time)
+    {}
+    
+    void QueryPerformanceFrequency(long a) {}
+    void QueryPerformanceCounter(long a) {}
+    
+    void CreateDirectoryW (string path, int32 a) {}
+    HANDLE CreateFileW () {}
+    void DeleteFileW (string lpFileName) {}
+    DWORD GetFileSize () {}
+    BOOL ReadFile() {}
+    BOOL WriteFile() {}
+    BOOL CloseHandle() {}
+    DWORD GetModuleFileNameW() {}
+}

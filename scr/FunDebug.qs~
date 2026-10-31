@@ -1,0 +1,494 @@
+//=-------------=
+// FunDebug
+// Author: Qrell
+//=-------------=
+
+
+
+string* FunDebug_read (string* str)
+{ 
+    int32 readChars
+    ReadConsoleW(GetStdHandle(-10), str, 512, &readChars, 0)
+    
+    asm
+    mov ecx, [readChars]
+    sub ecx, 2
+    shl ecx, 1
+    add ecx, [str]
+    mov word [ecx], 0
+    asm
+    return str
+}
+
+extern-func int32 AddVectoredExceptionHandler(
+  ULONG First,
+  function Handler
+) from kernel
+extern-func BOOL VirtualProtect(
+    LP lpAddress,
+    int32 dwSize, // SIZE_T
+    DWORD flNewProtect,
+    DWORD* lpflOldProtect
+) from kernel
+
+
+struct FunDebug_EXCEPTION_RECORD
+{
+  DWORD                    ExceptionCode
+  DWORD                    ExceptionFlags
+  FunDebug_EXCEPTION_RECORD* ExceptionRecord
+  DWORD                    ExceptionAddress     // PVOID
+  DWORD                    NumberParameters
+  LONG                     ExceptionInformation // ULONG_PTR
+}
+
+struct FunDebug_EXCEPTION_POINTERS
+{
+  FunDebug_EXCEPTION_RECORD* ExceptionRecord //PEXCEPTION_RECORD
+  FunDebug_Context*          ContextRecord // PCONTEXT
+}
+
+struct FunDebug_Context
+{
+    DWORD P1Home
+    DWORD P2Home
+    DWORD P3Home
+    DWORD P4Home
+    DWORD P5Home
+    DWORD P6Home
+    DWORD   ContextFlags
+    DWORD   MxCsr
+    WORD    SegCs
+    WORD    SegDs
+    WORD    SegEs
+    WORD    SegFs
+    WORD    SegGs
+    WORD    SegSs
+    DWORD   EFlags
+    DWORD Dr0
+    DWORD Dr1
+    DWORD Dr2
+    DWORD Dr3
+    DWORD Dr6
+    DWORD Dr7
+    DWORD Eax
+    DWORD Ecx
+    DWORD Edx
+    DWORD Ebx
+    DWORD Esp
+    DWORD Ebp
+    DWORD Esi
+    DWORD Edi
+}
+
+void FunDebugInit()
+{
+    AddVectoredExceptionHandler(1, &()FunDebugErrorHandle)
+}
+
+void FunDebugErrorHandle(FunDebug_EXCEPTION_POINTERS* a)
+{
+    asm
+    mov [s2$tacket], 0
+    asm
+    FunDebug_EXCEPTION_RECORD* exception = a.ExceptionRecord
+    FunDebug_Context* context = a.ContextRecord
+    int32 code
+
+    asm
+    mov eax, [exception.ExceptionCode]
+    movzx ebx, ax
+    mov [code], ebx
+    asm
+
+    printq @string ("\n___ FunDebug Runtime Error ___\n___ ErrorCode: ")
+    printq @int32 (code)
+    printq @string ("\n___ ErrorAddress: ")
+    printq @int32 (exception.ExceptionAddress)
+
+    //int32 epid =
+    FunDebug()
+    
+    //asm
+    //mov eax, [epid]
+    //lea edx, [context]
+    //mov [edx+0xB8], eax
+    //asm
+    //printq @string ("\nExit")
+    
+    asm
+    mov eax, 0xFFFFFFFF
+    asm
+    return void
+}
+
+void FunDebug_dump(int32 index, int32 count, int32 endByte)
+{
+    int32 lowhex
+    int32 highhex
+    int32 temp
+    loop ..endByte
+    {
+        asm
+        mov eax, [index]
+        mov edx, [qsr.Pool.PoolPtr]
+        add edx, eax
+        xor ecx, ecx
+        mov cl, byte [edx]
+        mov [temp], ecx
+        asm
+        //printq @int32(temp)
+        
+        lowhex = temp / 16
+        highhex = temp - lowhex * 16
+        
+        if lowhex < 10 lowhex += 48 // 48
+        else lowhex += 55
+        if highhex < 10 highhex += 48
+        else highhex += 55
+                
+                
+        printq @string (&lowhex)
+        printq @string (&highhex)
+        printq @string (" ")
+        
+        if count == 16
+        {
+            printq @string ("\t")
+            index -= count - 1
+            loop ..count
+            {
+                asm
+                mov eax, [index]
+                mov edx, [qsr.Pool.PoolPtr]
+                add edx, eax
+                xor ecx, ecx
+                mov cl, byte [edx]
+                mov [temp], ecx
+                asm
+                if temp == 0 printq @string (".")
+                else printq @string(&temp)
+                index++
+            }
+                Console.endl()
+                count = 0
+        }
+        index++
+        count++
+    }
+}
+
+int32 FunDebugStr
+int32 FunDebugBuffer
+
+// Это библеотека для дебагинга путём включения функций остановки программы
+int32 FunDebug ()
+{
+    int32 traceflag
+    asm
+    mov eax, [s2$tacket]
+    mov [traceflag], eax
+    mov [s2$tacket], 0
+    asm
+    
+    
+    if FunDebugStr == 0 FunDebugStr = malloc(512)
+    if FunDebugBuffer == 0 FunDebugBuffer = malloc(512)
+    
+    string* str = FunDebugStr//= malloc(1024)
+    string* buffer = FunDebugBuffer//= malloc(1024)
+    
+    //asm
+    //mov [str], esp
+    //sub esp, 512
+    //mov [buffer], esp
+    //sub esp, 512
+    //asm
+
+    printq @string ("\n___ FunDebug Console ___\n___ str = salloc(512) : ") printq @int32(str)
+    printq @string ("\n___ buffer = salloc(512): ") printq @int32(buffer)
+    
+    int32 countByte
+    int32 startByte
+    int32 endByte
+    
+    int32 index
+    int32 temp
+    int32 count
+    
+    int32 lowhex
+    int32 highhex
+    
+    loop {
+        printq @string ("\n__ < ") str = FunDebug_read(str)
+        if strif(str, "help")
+        {
+            printq @string ("Commands: \n")
+            printq @string (" - heap_dump_from_end\n")
+            printq @string (" - heap_dump\n")
+            printq @string (" - heap_state\n") 
+            printq @string (" - heap\n")
+            printq @string (" - dump\n")
+            printq @string (" - readint32\n")
+            printq @string (" - bt\n")
+            printq @string (" - bt_depth\n")
+            printq @string (" - trace_off\n")
+            printq @string (" - trace_on\n")
+            printq @string (" - readstring\n")
+            printq @string (" - writebyte\n")
+            printq @string (" - writeint32\n")
+            printq @string (" - callbuffer ?- for execute code\n")
+            printq @string (" - unprotect\n")
+            printq @string (" - exit")
+        }
+        else-if strif(str, "heap_state")
+        {
+            Console.endl()
+            qsr.PoolPrint()
+        }
+        else-if strif(str, "heap_dump")
+        {
+            printq @string ("\n - startIndexOnHeap: ") str = FunDebug_read(str) startByte = ConvertStringToInt(str)
+            printq @string ("\n - countBytes: ") str = FunDebug_read(str) endByte = ConvertStringToInt(str)
+            
+            index = startByte
+            count = 1
+            FunDebug_dump(index, count, endByte)
+        }
+        else-if strif(str, "heap_dump_from_end")
+        {
+            printq @string ("\n - countByte: ") str = FunDebug_read(str) countByte = ConvertStringToInt(str)
+          
+            //startByte = qsr.Pool.PoolMaxSize - countByte
+            asm
+            mov edx, [qsr.Pool.PoolMaxSize]
+            mov ecx, [countByte]
+            sub edx, ecx
+            mov [startByte], edx
+            asm
+            
+            index = startByte
+            count = 1
+            FunDebug_dump(index, count, countByte)
+        }
+        else-if strif(str, "heap")
+        {
+            PoolHeader* block
+            
+            asm
+            mov eax, [firstPoolHeader]
+            mov [block], eax
+            asm
+            
+            loop {
+                printq @string ("\n=== FreeBlock ===\n| size: ")
+                printq @int32(block.size) printq @string ("\n| next: ")
+                printq @int32(block.next) printq @string ("\n| back: ")
+                printq @int32(block.back)
+                printq @string ("\n=================\n\n - ") printq @int32(index) printq @string (" + ")
+                printq @string ("\n or exit\n < ") 
+                
+                str = FunDebug_read(str)
+                if strif(str, "-")
+                    index--,
+                    block = block.back
+                if strif(str, "+")
+                    index++,
+                    block = block.next
+                if strif(str, "exit")
+                    break
+            }
+            
+        }
+        else-if strif(str, "dump")
+        {
+            printq @string ("\n - startAddress: ") str = FunDebug_read(str) startByte = ConvertStringToInt(str)
+            printq @string ("\n - countBytes: ") str = FunDebug_read(str) endByte = ConvertStringToInt(str)
+            
+            index = startByte
+            count = 1
+            loop ..endByte
+            {
+                asm
+                mov edx, [index]
+                xor ecx, ecx
+                mov cl, byte [edx]
+                mov [temp], ecx
+                asm
+                
+                lowhex = temp / 16
+                highhex = temp - lowhex * 16
+                
+                if lowhex < 10 lowhex += 48 // 48
+                else lowhex += 55
+                if highhex < 10 highhex += 48
+                else highhex += 55
+
+                
+                printq @string (&lowhex)
+                printq @string (&highhex)
+                printq @string (" ")
+                
+                if count == 16
+                {
+                    printq @string ("\t")
+                    index -= count - 1
+                    loop ..count
+                    {
+                        asm
+                        mov edx, [index]
+                        xor ecx, ecx
+                        mov cl, byte [edx]
+                        mov [temp], ecx
+                        asm
+                        if temp == 0 printq @string (".")
+                        else printq @string(&temp)
+                        index++
+                    }
+                    index--
+                    Console.endl()
+                    count = 0
+                }
+                index++
+                count++
+            }
+        }
+        else-if strif(str, "readint32")
+        {
+            printq @string ("\n - Address: ") str = FunDebug_read(str)
+            startByte = ConvertStringToInt(str)
+            
+            asm
+            mov ecx, [startByte]
+            mov edx, [ecx]
+            mov [startByte], edx
+            asm
+            printq @string ("\n - Value: ")
+            printq @int32 (startByte)
+        }
+        else-if strif(str, "writebyte")
+        {
+            printq @string ("\n - Address: ") str = FunDebug_read(str)
+            startByte = ConvertStringToInt(str)
+            printq @string ("\n - Value: ") str = FunDebug_read(str)
+            endByte = ConvertStringToInt(str)
+            
+            asm
+            mov ecx, [startByte]
+            mov edx, [endByte]
+            mov byte [ecx], dl
+            asm
+        }
+        else-if strif(str, "writeint32")
+        {
+            printq @string ("\n - Address: ") str = FunDebug_read(str)
+            startByte = ConvertStringToInt(str)
+            printq @string ("\n - Value: ") str = FunDebug_read(str)
+            endByte = ConvertStringToInt(str)
+            
+            asm
+            mov ecx, [startByte]
+            mov edx, [endByte]
+            mov dword [ecx], edx
+            asm
+        }
+        else-if strif(str, "callbuffer")
+        {
+            asm
+            call [buffer]
+            mov [temp], eax
+            asm
+            printq @string ("\n - EAX: ") printq @int32(temp)
+        }
+        else-if strif(str, "call")
+        {
+            printq @string ("\n - Address: ") str = FunDebug_read(str)
+            temp = ConvertStringToInt(str)
+            asm
+            call [temp]
+            mov [temp], eax
+            asm
+            printq @string ("\n - EAX: ") printq @int32(temp)
+        }
+        else-if strif(str, "readstring")
+        {
+            printq @string ("\n - Address: ") str = FunDebug_read(str)
+            startByte = ConvertStringToInt(str)
+            
+            asm
+            mov ecx, [startByte]
+            mov [startByte], ecx
+            asm
+            printq @string ("\n - Value: ")
+            printq @string (startByte)
+        }
+        else-if strif(str, "unprotect")
+        {
+            printq @string ("\n - Address: ") str = FunDebug_read(str)
+            startByte = ConvertStringToInt(str)
+        
+            printq @string ("\n - CountBytes: ") str = FunDebug_read(str)
+            count = ConvertStringToInt(str)
+        
+            int32 oldProtect
+            VirtualProtect(startByte, count, 0x40, &oldProtect)
+            printq @string ("\nDone\nOldProtect: ") printq @int32 (oldProtect)
+        }
+        else-if strif(str, "trace_off")
+        {
+            traceflag = 0
+        }
+        else-if strif(str, "trace_on")
+        {
+            traceflag = 1
+        }
+        else-if strif(str, "exit")
+        {
+            mfree(str)
+            asm
+            mov eax, [traceflag]
+            mov [s2$tacket], eax
+            asm
+            return 0
+        }
+        else-if strif(str, "bt")
+        {
+            enumerator int32 i, 32
+            {
+                asm
+                mov eax, [i]
+                shl eax, 2
+                lea edx, [s0$tacket]
+                add eax, edx
+                mov ebx, [eax]
+                mov [temp], ebx
+                lea ebx, [s5$tacket]
+                mov eax, [i]
+                add ebx, eax
+                movzx edx, byte [ebx]
+                mov [startByte], edx
+                asm
+                Console.endl() printq @int32 (i)
+                printq @string (" : ")
+                if i < 10 printq @string (" ")
+                if startByte > 2
+                {
+                    loop ..startByte-1 printq @string (" ")
+                    printq @string ("├─")
+                }    
+                
+                if temp != 0 printq @string (temp)
+            }
+        }
+        else-if strif(str, "bt_depth")
+        {
+            asm
+            mov eax, [s4$tacket]
+            mov [startByte], eax
+            asm
+            printq @string ("\n Depth: ") printq @int32(startByte)
+            Console.endl()
+        }
+    }
+    return 0
+}
