@@ -2,7 +2,6 @@ format binary as "bin"
 
 org 0x10000
 use32
-mov ecx, 80
 start: 
 call main
 jmp $
@@ -257,7 +256,13 @@ ret
 IsKeyDown: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ecx, [ebp+8]
 movzx eax, byte [keyboard____keyStatesTable + ecx]
@@ -299,14 +304,20 @@ mov eax, ebx
 jmp .IsKeyDown.return
 .IsKeyDown.return: 
 .IsKeyDown.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 IsKeyUp: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ecx, [ebp+8]
 movzx eax, byte [keyboard____keyStatesTable + ecx]
@@ -348,14 +359,20 @@ mov eax, ebx
 jmp .IsKeyUp.return
 .IsKeyUp.return: 
 .IsKeyUp.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 GetMouseInBox: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov esi, [ebp+8]
 mov edi, [esi + MouseState.X]
@@ -369,22 +386,22 @@ mov edx, [ebp+12]
 imul edi, edx
 mov ebx, [ebp+20]
 mov ecx, ebx
-mov ebx, edi
+mov eax, edi
 cdq
 idiv ecx
-mov ecx, ebx
-mov edi, ecx
+mov ebx, eax
+mov edi, ebx
 mov dword [ebp-4], edi
 mov edi, [ebp-8]
 mov edx, [ebp+16]
 imul edi, edx
 mov ebx, [ebp+24]
 mov ecx, ebx
-mov ebx, edi
+mov eax, edi
 cdq
 idiv ecx
-mov ecx, ebx
-mov edi, ecx
+mov ebx, eax
+mov edi, ebx
 mov dword [ebp-8], edi
 mov edi, [ebp-4]
 mov esi, [ebp+8]
@@ -393,7 +410,7 @@ mov edi, [ebp-8]
 mov esi, [ebp+8]
 mov dword [esi + MouseState.Y], edi
 .GetMouseInBox.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
@@ -469,7 +486,13 @@ ret
 pci_keyboardGetKey: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov ebx, [PCIKeyboardCode]
 and ebx, 128
 cmp ebx, 0
@@ -491,7 +514,7 @@ mov eax, edi
 jmp .pci_keyboardGetKey.return
 .pci_keyboardGetKey.return: 
 .pci_keyboardGetKey.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -688,7 +711,13 @@ ret
 vgaclear: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword [ebp-4], 2000
 mov dword[ebp-8],0
@@ -714,7 +743,7 @@ mov dword [videobuffer], 753664
 mov dword [videobuffer_x], 0
 mov dword [videobuffer_y], 0
 .vgaclear.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
@@ -760,7 +789,13 @@ ret
 inb: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 1
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 0
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dx, word [ebp+8]
 in al, dx
@@ -770,7 +805,7 @@ movsx eax, dl
 jmp .inb.return
 .inb.return: 
 .inb.retn: 
-add esp, 16
+add esp, 1
 mov esp, ebp
 pop ebp
 ret 
@@ -818,7 +853,13 @@ ret
 vga_cursorSet: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 6
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [videobuffer_y]
 imul ebx, 80
@@ -848,14 +889,20 @@ mov dx, 0x3D5
 mov al, byte [ebp-12]
 out dx, al
 .vga_cursorSet.retn: 
-add esp, 48
+add esp, 6
 mov esp, ebp
 pop ebp
 ret 
 vga_puts1: 
  push ebp
  mov ebp, esp
- sub esp, 128
+ sub esp, 32
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 8
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov dword[ebp-12],0
@@ -960,14 +1007,20 @@ call vga_printString
 add esp, 4
 add esp, 32
 .vga_puts1.retn: 
-add esp, 128
+add esp, 32
 mov esp, ebp
 pop ebp
 ret 
 vga_puts2: 
  push ebp
  mov ebp, esp
- sub esp, 128
+ sub esp, 32
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 8
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov dword[ebp-12],0
@@ -1071,14 +1124,20 @@ call vga_printString
 add esp, 4
 add esp, 32
 .vga_puts2.retn: 
-add esp, 128
+add esp, 32
 mov esp, ebp
 pop ebp
 ret 
 vga_put: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword [ebp-4], 7
 mov al, byte [ebp+8]
@@ -1115,7 +1174,7 @@ add esp, 0
 call vga_cursorSet
 add esp, 0
 .vga_put.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -1165,7 +1224,13 @@ ret
 vga_printString: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 push eax
@@ -1263,7 +1328,7 @@ add esp, 0
 pop edi
 pop eax
 .vga_printString.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
@@ -1427,7 +1492,13 @@ ret
 ELexing: 
  push ebp
  mov ebp, esp
- sub esp, 272
+ sub esp, 84
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 21
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+12]
 push ebx
@@ -1531,7 +1602,7 @@ mov edi, [ebp-8]
 cmp edi, 9
 je .ELexing.false56
 mov edi, [ebp-8]
-mov dword [ebp-52], edi
+mov dword [ebp-56], edi
 mov dword[ebp-80],0
 mov edi, [ebp-40]
 mov dword [ebp-80], edi
@@ -1541,10 +1612,10 @@ mov eax, [esi]
 mov ecx, [ebp-80]
 mov dword [ecx], eax
 mov ebx, [ebp-80]
-mov dword [ebp-56], ebx
-lea ebx, [ebp-60]
+mov dword [ebp-52], ebx
+lea ebx, [ebp-76]
 push ebx
-lea ebx, [ebp-52]
+lea ebx, [ebp-56]
 push ebx
 call add_List_EToken
 add esp, 8
@@ -1585,12 +1656,12 @@ mov ecx, 4
 add ebx, ecx
 add dword [ebp-40], ebx
 mov dword [ebp-12], 0
-mov dword [ebp-52], 2
+mov dword [ebp-56], 2
 mov edi, [ebp-32]
-mov dword [ebp-56], edi
-lea ebx, [ebp-60]
+mov dword [ebp-52], edi
+lea ebx, [ebp-76]
 push ebx
-lea ebx, [ebp-52]
+lea ebx, [ebp-56]
 push ebx
 call add_List_EToken
 add esp, 8
@@ -1628,12 +1699,12 @@ mov ecx, 4
 add ebx, ecx
 add dword [ebp-40], ebx
 mov dword [ebp-12], 0
-mov dword [ebp-52], 3
+mov dword [ebp-56], 3
 mov edi, [ebp-32]
-mov dword [ebp-56], edi
-lea ebx, [ebp-60]
+mov dword [ebp-52], edi
+lea ebx, [ebp-76]
 push ebx
-lea ebx, [ebp-52]
+lea ebx, [ebp-56]
 push ebx
 call add_List_EToken
 add esp, 8
@@ -1672,12 +1743,12 @@ mov ecx, 4
 add ebx, ecx
 add dword [ebp-40], ebx
 mov dword [ebp-12], 0
-mov dword [ebp-52], 1
+mov dword [ebp-56], 1
 mov edi, [ebp-32]
-mov dword [ebp-56], edi
-lea ebx, [ebp-60]
+mov dword [ebp-52], edi
+lea ebx, [ebp-76]
 push ebx
-lea ebx, [ebp-52]
+lea ebx, [ebp-56]
 push ebx
 call add_List_EToken
 add esp, 8
@@ -1731,12 +1802,12 @@ mov ecx, [ebp-40]
 mov word [ecx], ax
 add dword [ebp-40], 1
 mov dword [ebp-12], 0
-mov dword [ebp-52], 8
+mov dword [ebp-56], 8
 mov edi, [ebp-32]
-mov dword [ebp-56], edi
-lea ebx, [ebp-60]
+mov dword [ebp-52], edi
+lea ebx, [ebp-76]
 push ebx
-lea ebx, [ebp-52]
+lea ebx, [ebp-56]
 push ebx
 call add_List_EToken
 add esp, 8
@@ -1764,12 +1835,12 @@ mov ecx, 4
 add ebx, ecx
 add dword [ebp-40], ebx
 mov dword [ebp-12], 0
-mov dword [ebp-52], 8
+mov dword [ebp-56], 8
 mov edi, [ebp-32]
-mov dword [ebp-56], edi
-lea ebx, [ebp-60]
+mov dword [ebp-52], edi
+lea ebx, [ebp-76]
 push ebx
-lea ebx, [ebp-52]
+lea ebx, [ebp-56]
 push ebx
 call add_List_EToken
 add esp, 8
@@ -1782,7 +1853,7 @@ mov ebx, [ebp-16]
 .continue.ELexing.iter6: 
 jmp ..ELexing.iter6
 .break.ELexing.iter6: 
-lea ebx, [ebp-60]
+lea ebx, [ebp-76]
 mov esi, ebx
 jmp .ELexing.return
 .ELexing.return: 
@@ -1792,14 +1863,20 @@ jz .ELexing.retn
 mov ecx, SIZE_LIST_ETOKEN/4
 rep movsd
 .ELexing.retn: 
-add esp, 272
+add esp, 84
 mov esp, ebp
 pop ebp
 ret 
 extraShellLen: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 push edi
 mov edi, [ebp+8]
 xor ebx, ebx
@@ -1818,14 +1895,20 @@ mov eax, edi
 jmp .extraShellLen.return
 .extraShellLen.return: 
 .extraShellLen.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 extraShellStrif: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -1882,14 +1965,20 @@ jmp .extraShellStrif.return
 .extraShellStrif.elses11: 
 .extraShellStrif.return: 
 .extraShellStrif.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 extraShellNextCommand: 
  push ebp
  mov ebp, esp
- sub esp, 80
+ sub esp, 20
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 5
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov dword[ebp-12],0
@@ -2184,14 +2273,20 @@ mov ebx, [ebp-16]
 .continue.extraShellNextCommand.iter8: 
 jmp ..extraShellNextCommand.iter8
 .extraShellNextCommand.retn: 
-add esp, 80
+add esp, 20
 mov esp, ebp
 pop ebp
 ret 
 idt_setGate: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 lea eax, [idt]
 mov dword [ebp-4], eax
@@ -2218,7 +2313,7 @@ mov dl, [ebp+20]
 mov esi, [ebp-4]
 mov byte [esi + IDTEntry.type_attr], dl
 .idt_setGate.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -2252,7 +2347,13 @@ ret
 idt_setGates: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 xor ebx, ebx
 mov dword [ebp-4], 0
@@ -2273,7 +2374,7 @@ mov dword [ebp-4], ebx
 cmp ebx, 256
 jne ..idt_setGates.iter9
 .idt_setGates.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -2330,7 +2431,13 @@ ret
 FunDebug_dump: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov dword[ebp-12],0
@@ -2349,10 +2456,10 @@ mov cl, byte [edx]
 mov dword [ebp-12], ecx
 mov ebx, [ebp-12]
 mov ecx, 16
-mov edx, ebx
+mov eax, ebx
 cdq
 idiv ecx
-mov ecx, edx
+mov ecx, eax
 mov ebx, ecx
 mov dword [ebp-4], ebx
 imul ebx, 16
@@ -2449,14 +2556,20 @@ cmp dword [ebx+4], edx
 jne ..FunDebug_dump.iter10
 add esp, 8
 .FunDebug_dump.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 FunDebug_read: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 mov dword [ebp-4], ebx
@@ -2596,14 +2709,20 @@ mov eax, ebx
 jmp .FunDebug_read.return
 .FunDebug_read.return: 
 .FunDebug_read.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 FunDebug: 
  push ebp
  mov ebp, esp
- sub esp, 176
+ sub esp, 44
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 11
+ rep stosd
+ pop edi
 mov edi, [FunDebugStr]
 cmp edi, 0
 jne .FunDebug.false95
@@ -2968,10 +3087,10 @@ mov cl, byte [edx]
 mov dword [ebp-28], ecx
 mov ebx, [ebp-28]
 mov ecx, 16
-mov edx, ebx
+mov eax, ebx
 cdq
 idiv ecx
-mov ecx, edx
+mov ecx, eax
 mov ebx, ecx
 mov dword [ebp-36], ebx
 imul ebx, 16
@@ -3299,7 +3418,7 @@ mov eax, ebx
 jmp .FunDebug.return
 .FunDebug.return: 
 .FunDebug.retn: 
-add esp, 176
+add esp, 44
 mov esp, ebp
 pop ebp
 ret 
@@ -3571,7 +3690,13 @@ ret
 GetExePathString: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 push 520
 call malloc
 add esp, 4
@@ -3614,14 +3739,20 @@ mov word [ecx], 0
 jmp ..GetExePathString.iter17
 .break.GetExePathString.iter17: 
 .GetExePathString.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 File.Create: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 16
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 4
+ rep stosd
+ pop edi
 mov ebx, [ExePathString]
 cmp ebx, 0
 jne .File.Create.false118
@@ -3658,7 +3789,7 @@ call CreateFileW
 add esp, 28
 mov dword [ebp-16], eax
 mov edi, [ebp-16]
-mov dword [ebp-8], edi
+mov dword [ebp-12], edi
 mov ebx, [ebp-4]
 mov ecx, [ebp+12]
 cmp ebx, ecx
@@ -3668,7 +3799,7 @@ push ebx
 call mfree
 add esp, 4
 .File.Create.false120: 
-lea ebx, [ebp-8]
+lea ebx, [ebp-12]
 mov esi, ebx
 jmp .File.Create.return
 .File.Create.return: 
@@ -3678,14 +3809,20 @@ jz .File.Create.retn
 mov ecx, SIZE_FILESTREAM/4
 rep movsd
 .File.Create.retn: 
-add esp, 32
+add esp, 16
 mov esp, ebp
 pop ebp
 ret 
 File.Open: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 16
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 4
+ rep stosd
+ pop edi
 mov ebx, [ExePathString]
 cmp ebx, 0
 jne .File.Open.false121
@@ -3722,7 +3859,7 @@ call CreateFileW
 add esp, 28
 mov dword [ebp-16], eax
 mov edi, [ebp-16]
-mov dword [ebp-8], edi
+mov dword [ebp-12], edi
 mov ebx, [ebp-4]
 mov ecx, [ebp+12]
 cmp ebx, ecx
@@ -3732,7 +3869,7 @@ push ebx
 call mfree
 add esp, 4
 .File.Open.false123: 
-lea ebx, [ebp-8]
+lea ebx, [ebp-12]
 mov esi, ebx
 jmp .File.Open.return
 .File.Open.return: 
@@ -3742,14 +3879,20 @@ jz .File.Open.retn
 mov ecx, SIZE_FILESTREAM/4
 rep movsd
 .File.Open.retn: 
-add esp, 32
+add esp, 16
 mov esp, ebp
 pop ebp
 ret 
 File.ReadAll: 
  push ebp
  mov ebp, esp
- sub esp, 80
+ sub esp, 20
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 5
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 lea ebx, [ebp-4]
@@ -3799,14 +3942,20 @@ mov eax, ebx
 jmp .File.ReadAll.return
 .File.ReadAll.return: 
 .File.ReadAll.retn: 
-add esp, 80
+add esp, 20
 mov esp, ebp
 pop ebp
 ret 
 File.ReadAllA: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 lea ebx, [ebp-4]
@@ -3842,7 +3991,7 @@ mov eax, ebx
 jmp .File.ReadAllA.return
 .File.ReadAllA.return: 
 .File.ReadAllA.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
@@ -3885,19 +4034,25 @@ ret
 random: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 24
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 6
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov edi, [ebp+8]
 mov dword [ebp-4], edi
 mov dword[ebp-36],0
-lea ebx, [ebp-8]
+lea ebx, [ebp-36]
 push ebx
 call GetSystemTime
 add esp, 4
 mov dword[ebp-40],0
-mov di, [ebp-8]
+mov di, [ebp-36]
 shl di, 2
-mov dx, [ebp-36]
+mov dx, [ebp-8]
 sub di, dx
 mov ebx, [ebp+16]
 imul ebx, 3
@@ -3929,7 +4084,7 @@ mov eax, edi
 jmp .random.return
 .random.return: 
 .random.retn: 
-add esp, 32
+add esp, 24
 mov esp, ebp
 pop ebp
 ret 
@@ -3978,7 +4133,13 @@ ret
 qsr.len_string: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 push edi
 mov edi, [ebp+8]
 xor ebx, ebx
@@ -3997,14 +4158,20 @@ mov eax, edi
 jmp .qsr.len_string.return
 .qsr.len_string.return: 
 .qsr.len_string.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 qsr.int_to_str: 
  push ebp
  mov ebp, esp
- sub esp, 128
+ sub esp, 32
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 8
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov dword[ebp-12],0
@@ -4104,14 +4271,20 @@ mov eax, ebx
 jmp .qsr.int_to_str.return
 .qsr.int_to_str.return: 
 .qsr.int_to_str.retn: 
-add esp, 128
+add esp, 32
 mov esp, ebp
 pop ebp
 ret 
 strcype: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov al, byte [ebp+8]
 cmp al, 0
 jne .c
@@ -4147,14 +4320,20 @@ mov eax, ebx
 jmp .strcype.return
 .strcype.return: 
 .strcype.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 concat: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+12]
 push ebx
@@ -4175,14 +4354,20 @@ mov eax, ebx
 jmp .concat.return
 .concat.return: 
 .concat.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 concat1: 
  push ebp
  mov ebp, esp
- sub esp, 64
+ sub esp, 16
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 4
+ rep stosd
+ pop edi
 mov al, byte [ebp+12]
 cmp al, 0
 jne .c
@@ -4253,14 +4438,20 @@ mov eax, ebx
 jmp .concat1.return
 .concat1.return: 
 .concat1.retn: 
-add esp, 64
+add esp, 16
 mov esp, ebp
 pop ebp
 ret 
 strcopy: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -4283,14 +4474,20 @@ mov eax, ebx
 jmp .strcopy.return
 .strcopy.return: 
 .strcopy.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 strif: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -4347,14 +4544,20 @@ jmp .strif.return
 .strif.elses40: 
 .strif.return: 
 .strif.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 strof: 
  push ebp
  mov ebp, esp
- sub esp, 64
+ sub esp, 16
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 4
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -4422,14 +4625,20 @@ mov eax, ebx
 jmp .strof.return
 .strof.return: 
 .strof.retn: 
-add esp, 64
+add esp, 16
 mov esp, ebp
 pop ebp
 ret 
 replace: 
  push ebp
  mov ebp, esp
- sub esp, 144
+ sub esp, 36
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 9
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -4569,14 +4778,20 @@ mov eax, ebx
 jmp .replace.return
 .replace.return: 
 .replace.retn: 
-add esp, 144
+add esp, 36
 mov esp, ebp
 pop ebp
 ret 
 qsr.clear: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 lea ebx, [ebp-4]
 mov dword [getConsoleHandle0], ebx
@@ -4630,14 +4845,20 @@ push edi
 call SetConsoleCursorPosition
 add esp, 8
 .qsr.clear.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 read_lineq: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 push 513
 call malloc
@@ -4665,14 +4886,20 @@ mov eax, ebx
 jmp .read_lineq.return
 .read_lineq.return: 
 .read_lineq.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 PLUSbyte: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+12]
 push ebx
@@ -4686,14 +4913,20 @@ mov eax, ebx
 jmp .PLUSbyte.return
 .PLUSbyte.return: 
 .PLUSbyte.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 PLUSbyte8: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov edi, [ebp+8]
 push edi
@@ -4724,14 +4957,20 @@ mov eax, ebx
 jmp .PLUSbyte8.return
 .PLUSbyte8.return: 
 .PLUSbyte8.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 PLUSbyte9: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov edi, [ebp+12]
 push edi
@@ -4762,14 +5001,20 @@ mov eax, ebx
 jmp .PLUSbyte9.return
 .PLUSbyte9.return: 
 .PLUSbyte9.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 MINUSbyte: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -4792,14 +5037,20 @@ mov eax, ebx
 jmp .MINUSbyte.return
 .MINUSbyte.return: 
 .MINUSbyte.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 MINUSbyte11: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 lea ebx, [str_const_68]
 push str_const_68
@@ -4815,14 +5066,20 @@ mov eax, ebx
 jmp .MINUSbyte11.return
 .MINUSbyte11.return: 
 .MINUSbyte11.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 DDIVbyte: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -4859,14 +5116,20 @@ mov eax, ebx
 jmp .DDIVbyte.return
 .DDIVbyte.return: 
 .DDIVbyte.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 DIVbyte: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 push ebx
@@ -4891,10 +5154,10 @@ mov dword[ebp-12],0
 mov edi, [ebp-4]
 mov edx, [ebp-8]
 mov ebx, edx
-mov ecx, edi
+mov eax, edi
 cdq
 idiv ebx
-mov ebx, ecx
+mov ebx, eax
 mov edi, ebx
 push edi
 push 0
@@ -4908,14 +5171,20 @@ mov eax, ebx
 jmp .DIVbyte.return
 .DIVbyte.return: 
 .DIVbyte.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 ConvertStringToInt: 
  push ebp
  mov ebp, esp
- sub esp, 64
+ sub esp, 16
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 4
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov dword[ebp-12],0
@@ -5060,14 +5329,20 @@ mov eax, edi
 jmp .ConvertStringToInt.return
 .ConvertStringToInt.return: 
 .ConvertStringToInt.retn: 
-add esp, 64
+add esp, 16
 mov esp, ebp
 pop ebp
 ret 
 Int8ToString: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+12]
 shl ebx, 1
@@ -5112,34 +5387,40 @@ mov eax, ebx
 jmp .Int8ToString.return
 .Int8ToString.return: 
 .Int8ToString.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 SumSystemTime: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 20
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 5
+ rep stosd
+ pop edi
 mov dword[ebp-32],0
-lea ebx, [ebp-4]
+lea ebx, [ebp-32]
 push ebx
 call GetSystemTime
 add esp, 4
 mov dword[ebp-36],0
-mov di, [ebp-4]
-mov dx, [ebp-8]
-add di, dx
-mov dx, [ebp-12]
-add di, dx
-mov dx, [ebp-16]
-add di, dx
-mov dx, [ebp-20]
+mov di, [ebp-32]
+mov dx, [ebp-28]
 add di, dx
 mov dx, [ebp-24]
 add di, dx
-mov dx, [ebp-28]
+mov dx, [ebp-20]
 add di, dx
-mov dx, [ebp-32]
+mov dx, [ebp-16]
+add di, dx
+mov dx, [ebp-12]
+add di, dx
+mov dx, [ebp-8]
+add di, dx
+mov dx, [ebp-4]
 add di, dx
 mov dword [ebp-36], edi
 mov edi, [ebp-36]
@@ -5147,16 +5428,22 @@ mov eax, edi
 jmp .SumSystemTime.return
 .SumSystemTime.return: 
 .SumSystemTime.retn: 
-add esp, 16
+add esp, 20
 mov esp, ebp
 pop ebp
 ret 
 PrintSystemTime: 
  push ebp
  mov ebp, esp
- sub esp, 0
+ sub esp, 16
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 4
+ rep stosd
+ pop edi
 mov dword[ebp-32],0
-lea ebx, [ebp-4]
+lea ebx, [ebp-32]
 push ebx
 call GetSystemTime
 add esp, 4
@@ -5165,7 +5452,7 @@ lea ebx, [str_const_79]
 push str_const_79
 call printq_string
 add esp, 4
-mov di, [ebp-4]
+mov di, [ebp-32]
 movzx ebx, di
 push ebx
 call printq_int32
@@ -5175,7 +5462,7 @@ lea ebx, [str_const_80]
 push str_const_80
 call printq_string
 add esp, 4
-mov di, [ebp-8]
+mov di, [ebp-28]
 movzx ebx, di
 push ebx
 call printq_int32
@@ -5185,7 +5472,7 @@ lea ebx, [str_const_81]
 push str_const_81
 call printq_string
 add esp, 4
-mov di, [ebp-12]
+mov di, [ebp-24]
 movzx ebx, di
 push ebx
 call printq_int32
@@ -5195,7 +5482,7 @@ lea ebx, [str_const_82]
 push str_const_82
 call printq_string
 add esp, 4
-mov di, [ebp-16]
+mov di, [ebp-20]
 movzx ebx, di
 push ebx
 call printq_int32
@@ -5205,7 +5492,7 @@ lea ebx, [str_const_83]
 push str_const_83
 call printq_string
 add esp, 4
-mov di, [ebp-20]
+mov di, [ebp-16]
 movzx ebx, di
 push ebx
 call printq_int32
@@ -5215,7 +5502,7 @@ lea ebx, [str_const_84]
 push str_const_84
 call printq_string
 add esp, 4
-mov di, [ebp-24]
+mov di, [ebp-12]
 movzx ebx, di
 push ebx
 call printq_int32
@@ -5225,7 +5512,7 @@ lea ebx, [str_const_85]
 push str_const_85
 call printq_string
 add esp, 4
-mov di, [ebp-28]
+mov di, [ebp-8]
 movzx ebx, di
 push ebx
 call printq_int32
@@ -5235,14 +5522,14 @@ lea ebx, [str_const_86]
 push str_const_86
 call printq_string
 add esp, 4
-mov di, [ebp-32]
+mov di, [ebp-4]
 movzx ebx, di
 push ebx
 call printq_int32
 add esp, 4
 Console.endl 
 .PrintSystemTime.retn: 
-add esp, 0
+add esp, 16
 mov esp, ebp
 pop ebp
 ret 
@@ -5460,7 +5747,13 @@ ret
 qsr.getTick: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 call GetTickCount
 add esp, 0
@@ -5470,14 +5763,20 @@ mov eax, edi
 jmp .qsr.getTick.return
 .qsr.getTick.return: 
 .qsr.getTick.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 malloc: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov ebx, [ebp+8]
 mov ecx, 4
 xor edx, edx
@@ -5599,14 +5898,20 @@ mov eax, ebx
 jmp .malloc.return
 .malloc.return: 
 .malloc.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 mfree: 
  push ebp
  mov ebp, esp
- sub esp, 96
+ sub esp, 24
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 6
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 sub ebx, 4
@@ -5759,7 +6064,7 @@ mov ebx, [qsr.Pool.PoolItemCount]
 mov edi, [ebp-8]
 sub dword [qsr.Pool.PoolTotalSize], edi
 .mfree.retn: 
-add esp, 96
+add esp, 24
 mov esp, ebp
 pop ebp
 ret 
@@ -5791,7 +6096,13 @@ ret
 qsr.SetPool: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov edi, [ebp+12]
 mov edx, [ebp+8]
@@ -5808,7 +6119,7 @@ mov dword [lastPoolHeader], eax
 inc dword [qsr.Pool.PoolItemCount]
 inc dword [qsr.Pool.PoolFreeBlocks]
 .qsr.SetPool.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -5832,7 +6143,13 @@ ret
 main: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 call vgavideoInit
 add esp, 0
 call vgaclear
@@ -5999,26 +6316,32 @@ add esp, 0
 .continue.main.iter31: 
 jmp ..main.iter31
 .main.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 next_Random: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 24
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 6
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov edi, [ebp+8]
 mov dword [ebp-4], edi
 mov dword[ebp-36],0
-lea ebx, [ebp-8]
+lea ebx, [ebp-36]
 push ebx
 call GetSystemTime
 add esp, 4
 mov dword[ebp-40],0
-mov di, [ebp-8]
+mov di, [ebp-36]
 shl di, 2
-mov dx, [ebp-36]
+mov dx, [ebp-8]
 sub di, dx
 mov esi, [ebp+16]
 mov ebx, [esi + Random.n]
@@ -6057,7 +6380,7 @@ mov eax, edi
 jmp .next_Random.return
 .next_Random.return: 
 .next_Random.retn: 
-add esp, 32
+add esp, 24
 mov esp, ebp
 pop ebp
 ret 
@@ -6139,7 +6462,13 @@ ret
 GetFrame_NanoWatcher: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov esi, [ebp+8]
 lea ebx, [esi + NanoWatcher._end]
@@ -6199,14 +6528,20 @@ mov eax, edi
 jmp .GetFrame_NanoWatcher.return
 .GetFrame_NanoWatcher.return: 
 .GetFrame_NanoWatcher.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 Stop_NanoWatcher: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov esi, [ebp+8]
 lea ebx, [esi + NanoWatcher._end]
@@ -6256,7 +6591,7 @@ mov eax, edi
 jmp .Stop_NanoWatcher.return
 .Stop_NanoWatcher.return: 
 .Stop_NanoWatcher.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -6285,7 +6620,13 @@ ret
 alloc_HeapFiber: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov esi, [ebp+12]
 mov edi, [esi + HeapFiber.size]
 mov esi, [ebp+12]
@@ -6313,14 +6654,20 @@ mov eax, edi
 jmp .alloc_HeapFiber.return
 .alloc_HeapFiber.return: 
 .alloc_HeapFiber.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
 falloc_HeapFiber: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov esi, [ebp+12]
 mov edi, [esi + HeapFiber.endPtr]
@@ -6336,7 +6683,7 @@ mov eax, edi
 jmp .falloc_HeapFiber.return
 .falloc_HeapFiber.return: 
 .falloc_HeapFiber.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -6357,7 +6704,13 @@ ret
 init_Heap: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov esi, [ebp+16]
 mov dword [esi + Heap.items], 1
 mov edi, [ebp+8]
@@ -6379,7 +6732,7 @@ mov ebx, [ebp-4]
 mov esi, [ebp+16]
 mov dword [esi + Heap.first], ebx
 .init_Heap.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -6400,7 +6753,13 @@ ret
 malloc_Heap: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov ebx, [ebp+8]
 mov ecx, 4
 xor edx, edx
@@ -6531,14 +6890,20 @@ mov eax, ebx
 jmp .malloc_Heap.return
 .malloc_Heap.return: 
 .malloc_Heap.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 mfree_Heap: 
  push ebp
  mov ebp, esp
- sub esp, 80
+ sub esp, 20
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 5
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 sub ebx, 4
@@ -6688,7 +7053,7 @@ mov edi, [ebp-8]
 mov esi, [ebp+12]
 sub dword [esi + Heap.totalSize], edi
 .mfree_Heap.retn: 
-add esp, 80
+add esp, 20
 mov esp, ebp
 pop ebp
 ret 
@@ -6710,7 +7075,13 @@ ret
 add_List_EToken: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov esi, [ebp+12]
 mov edi, [esi + List_EToken.Count]
@@ -6769,14 +7140,20 @@ mov dword [esi + List_EToken.Last], ebx
 mov esi, [ebp+12]
 add dword [esi + List_EToken.Count], 1
 .add_List_EToken.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 remove_List_EToken: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov edi, [ebp+8]
@@ -6883,7 +7260,7 @@ mov dword [esi + ListNode_EToken.next], ebx
 mov esi, [ebp+12]
 sub dword [esi + List_EToken.Count], 1
 .remove_List_EToken.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
@@ -6908,7 +7285,13 @@ ret
 get_List_EToken: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov esi, [ebp+16]
 mov ebx, [esi + List_EToken.First]
@@ -6945,14 +7328,20 @@ jz .get_List_EToken.retn
 mov ecx, SIZE_ETOKEN/4
 rep movsd
 .get_List_EToken.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 getNode_List_EToken: 
  push ebp
  mov ebp, esp
- sub esp, 32
+ sub esp, 8
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 2
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov esi, [ebp+12]
 mov ebx, [esi + List_EToken.First]
@@ -6981,14 +7370,20 @@ mov eax, ebx
 jmp .getNode_List_EToken.return
 .getNode_List_EToken.return: 
 .getNode_List_EToken.retn: 
-add esp, 32
+add esp, 8
 mov esp, ebp
 pop ebp
 ret 
 printq_string: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov ebx, [ebp+8]
 mov dword [ebp-4], ebx
@@ -7000,7 +7395,7 @@ mov eax, ebx
 jmp .printq_string.return
 .printq_string.return: 
 .printq_string.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -7032,7 +7427,13 @@ ret
 printq_float: 
  push ebp
  mov ebp, esp
- sub esp, 48
+ sub esp, 12
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 3
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dword[ebp-8],0
 mov dword[ebp-12],0
@@ -7076,14 +7477,20 @@ add esp, 4
 .printq_float.false188: 
 .printq_float.return: 
 .printq_float.retn: 
-add esp, 48
+add esp, 12
 mov esp, ebp
 pop ebp
 ret 
 printq_byte: 
  push ebp
  mov ebp, esp
- sub esp, 16
+ sub esp, 4
+ push edi
+ mov edi, esp
+ xor eax, eax
+ mov ecx, 1
+ rep stosd
+ pop edi
 mov dword[ebp-4],0
 mov dl, [ebp+8]
 movzx ebx, dl
@@ -7104,7 +7511,7 @@ mov eax, edi
 jmp .printq_byte.return
 .printq_byte.return: 
 .printq_byte.retn: 
-add esp, 16
+add esp, 4
 mov esp, ebp
 pop ebp
 ret 
@@ -7112,6 +7519,7 @@ PCIKeyboardOldKey dd 0
  PCIKeyboardCode dd 0
  PCIKeyboardTemp dd 0
  PCIKeyboardExtraCode dd 0
+ videobufferX dd 0
  videobuffer dd 0
  videobuffer_x dd 0
  videobuffer_y dd 0
